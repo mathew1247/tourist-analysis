@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction - Tourism Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css" />
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: { primary: '#2563eb', secondary: '#10b981', accent: '#f97316' }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+    <div id="sidebar-container"></div>
+
+    <div class="flex-1 flex flex-col h-screen overflow-hidden lg:ml-64 w-full transition-all duration-300">
+        <div id="navbar-container"></div>
+
+        <main class="flex-1 overflow-y-auto p-4 lg:p-8">
+            <div class="max-w-7xl mx-auto space-y-6">
+
+                <!-- Page Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">AI Prediction Engine</h2>
+                        <p class="text-gray-500 text-sm mt-1">Forecast visitor footfall and revenue using ML models.</p>
+                    </div>
+                </div>
+
+                <!-- Prediction Form -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-5 h-5 text-primary"></i> Prediction Parameters
+                    </h3>
+                    <form id="predictionForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Destination</label>
+                            <select id="inputDestination" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+                                <option value="Kerala">Kerala</option>
+                                <option value="Goa">Goa</option>
+                                <option value="Manali">Manali</option>
+                                <option value="Jaipur">Jaipur</option>
+                                <option value="Alleppey">Alleppey</option>
+                                <option value="Varanasi">Varanasi</option>
+                                <option value="Leh Ladakh">Leh Ladakh</option>
+                                <option value="Rishikesh">Rishikesh</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Month</label>
+                            <select id="inputMonth" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October">October</option>
+                                <option value="November">November</option>
+                                <option value="December" selected>December</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Year</label>
+                            <input type="number" id="inputYear" value="2027" min="2024" max="2035" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                            <select id="inputCategory" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+                                <option value="Leisure">Leisure</option>
+                                <option value="Cultural">Cultural</option>
+                                <option value="Eco Tourism">Eco Tourism</option>
+                                <option value="Adventure">Adventure</option>
+                                <option value="Religious">Religious</option>
+                                <option value="Wellness">Wellness</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" id="predictBtn" class="w-full bg-gradient-to-r from-blue-600 to-primary hover:from-blue-700 hover:to-blue-600 text-white rounded-xl px-4 py-2.5 font-medium transition-all shadow-md flex justify-center items-center gap-2">
+                                <i data-lucide="cpu" class="w-4 h-4"></i> Predict
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="kpiCards">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                        <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Expected Visitors</p>
+                        <h3 class="text-2xl font-bold text-gray-900" id="kpiVisitors">—</h3>
+                        <p class="text-xs text-gray-400 mt-1">predicted footfall</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                        <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Expected Revenue</p>
+                        <h3 class="text-2xl font-bold text-gray-900" id="kpiRevenue">—</h3>
+                        <p class="text-xs text-gray-400 mt-1">projected income</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                        <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Growth</p>
+                        <h3 class="text-2xl font-bold text-gray-900" id="kpiGrowth">—</h3>
+                        <p class="text-xs text-gray-400 mt-1">vs historical average</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                        <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Confidence</p>
+                        <h3 class="text-2xl font-bold text-gray-900" id="kpiConfidence">—</h3>
+                        <p class="text-xs text-gray-400 mt-1">model accuracy score</p>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 lg:col-span-1">
+                        <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-primary"></i> Forecast Visitors
+                        </h3>
+                        <div class="h-56"><canvas id="chartVisitors"></canvas></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 lg:col-span-1">
+                        <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-primary"></i> Forecast Revenue
+                        </h3>
+                        <div class="h-56"><canvas id="chartRevenue"></canvas></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 lg:col-span-1">
+                        <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                            <i data-lucide="area-chart" class="w-4 h-4 text-secondary"></i> Growth Trend
+                        </h3>
+                        <div class="h-56"><canvas id="chartGrowth"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Recommendations -->
+                <div id="recommendationsCard" class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hidden">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="lightbulb" class="w-5 h-5 text-accent"></i> Business Insights
+                    </h3>
+                    <div id="recommendationsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- Prediction History -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="clock" class="w-5 h-5 text-primary"></i> Prediction History
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-gray-500 uppercase bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 font-medium">Destination</th>
+                                    <th class="px-4 py-3 font-medium">Month</th>
+                                    <th class="px-4 py-3 font-medium">Year</th>
+                                    <th class="px-4 py-3 font-medium">Visitors</th>
+                                    <th class="px-4 py-3 font-medium">Revenue</th>
+                                    <th class="px-4 py-3 font-medium">Growth</th>
+                                    <th class="px-4 py-3 font-medium">Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            <div id="footer-container"></div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="../components/sidebar.js"></script>
+    <script src="../components/navbar.js"></script>
+    <script src="../components/footer.js"></script>
+    <script src="../assets/js/prediction.js"></script>
+</body>
+</html>

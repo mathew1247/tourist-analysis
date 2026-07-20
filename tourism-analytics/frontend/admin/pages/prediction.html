@@ -1,0 +1,206 @@
+<div class="max-w-7xl mx-auto space-y-6">
+    <div class="mb-2">
+        <h2 class="text-2xl font-bold text-gray-900">AI Prediction Engine</h2>
+        <p class="text-gray-500 text-sm mt-1">Forecast visitor footfall and revenue using ML models.</p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="sliders" class="w-5 h-5 text-primary"></i> Prediction Parameters</h3>
+        <form id="predictionForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Destination</label>
+                <select id="inputDestination" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+                    <option>Kerala</option><option>Goa</option><option>Manali</option><option>Jaipur</option>
+                    <option>Alleppey</option><option>Varanasi</option><option>Leh Ladakh</option><option>Rishikesh</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Month</label>
+                <select id="inputMonth" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+                    <option>January</option><option>February</option><option>March</option><option>April</option>
+                    <option>May</option><option>June</option><option>July</option><option>August</option>
+                    <option>September</option><option>October</option><option>November</option><option selected>December</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Year</label>
+                <input type="number" id="inputYear" value="2027" min="2024" max="2035" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <select id="inputCategory" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-2.5">
+                    <option>Leisure</option><option>Cultural</option><option>Eco Tourism</option><option>Adventure</option><option>Religious</option><option>Wellness</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button type="submit" id="predictBtn" class="w-full bg-gradient-to-r from-blue-600 to-primary hover:from-blue-700 hover:to-blue-600 text-white rounded-xl px-4 py-2.5 font-medium transition-all shadow-md flex justify-center items-center gap-2">
+                    <i data-lucide="cpu" class="w-4 h-4"></i> Predict
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="kpiCards">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Expected Visitors</p>
+            <h3 class="text-2xl font-bold text-gray-900" id="kpiVisitors">—</h3>
+            <p class="text-xs text-gray-400 mt-1">predicted footfall</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Expected Revenue</p>
+            <h3 class="text-2xl font-bold text-gray-900" id="kpiRevenue">—</h3>
+            <p class="text-xs text-gray-400 mt-1">projected income</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Growth</p>
+            <h3 class="text-2xl font-bold text-gray-900" id="kpiGrowth">—</h3>
+            <p class="text-xs text-gray-400 mt-1">vs historical average</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Confidence</p>
+            <h3 class="text-2xl font-bold text-gray-900" id="kpiConfidence">—</h3>
+            <p class="text-xs text-gray-400 mt-1">model accuracy score</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2"><i data-lucide="trending-up" class="w-4 h-4 text-primary"></i> Forecast Visitors</h3>
+            <div class="h-56"><canvas id="chartVisitors"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-primary"></i> Forecast Revenue</h3>
+            <div class="h-56"><canvas id="chartRevenue"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2"><i data-lucide="area-chart" class="w-4 h-4 text-secondary"></i> Growth Trend</h3>
+            <div class="h-56"><canvas id="chartGrowth"></canvas></div>
+        </div>
+    </div>
+
+    <div id="recommendationsCard" class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hidden">
+        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="lightbulb" class="w-5 h-5 text-accent"></i> Business Insights</h3>
+        <div id="recommendationsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="clock" class="w-5 h-5 text-primary"></i> Prediction History</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-gray-500 uppercase bg-gray-50">
+                    <tr><th class="px-4 py-3 font-medium">Destination</th><th class="px-4 py-3 font-medium">Month</th><th class="px-4 py-3 font-medium">Year</th><th class="px-4 py-3 font-medium">Visitors</th><th class="px-4 py-3 font-medium">Revenue</th><th class="px-4 py-3 font-medium">Growth</th><th class="px-4 py-3 font-medium">Confidence</th></tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+function initPrediction() {
+    lucide.createIcons();
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#64748b';
+
+    const chartVisitors = new Chart(document.getElementById('chartVisitors'), {
+        type: 'line',
+        data: { labels: ['Jan','Feb','Mar','Apr','May','Jun'], datasets: [{ label: 'Visitors', data: [0,0,0,0,0,0], borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', borderWidth: 2, tension: 0.4, fill: true, pointRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+    });
+
+    const chartRevenue = new Chart(document.getElementById('chartRevenue'), {
+        type: 'bar',
+        data: { labels: ['Jan','Feb','Mar','Apr','May','Jun'], datasets: [{ label: 'Revenue', data: [0,0,0,0,0,0], backgroundColor: 'rgba(16,185,129,0.7)', borderColor: '#10b981', borderWidth: 1, borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+    });
+
+    const chartGrowth = new Chart(document.getElementById('chartGrowth'), {
+        type: 'line',
+        data: { labels: ['Jan','Feb','Mar','Apr','May','Jun'], datasets: [{ label: 'Growth', data: [0,0,0,0,0,0], borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.15)', borderWidth: 2, tension: 0.4, fill: true, pointRadius: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+    });
+
+    const form = document.getElementById('predictionForm');
+    const btn = document.getElementById('predictBtn');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Predicting...';
+        btn.disabled = true;
+        lucide.createIcons();
+
+        const payload = {
+            destination: document.getElementById('inputDestination').value,
+            month: document.getElementById('inputMonth').value,
+            year: parseInt(document.getElementById('inputYear').value) || 2027,
+            category: document.getElementById('inputCategory').value
+        };
+
+        try {
+            const res = await fetch('/api/prediction/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer admin_session_token_xyz' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!data.success) { alert('Prediction failed: ' + (data.error || 'Unknown error')); resetBtn(); return; }
+
+            const p = data.prediction;
+            document.getElementById('kpiVisitors').innerText = p.expectedVisitors.toLocaleString();
+            document.getElementById('kpiRevenue').innerText = '\u20B9' + p.expectedRevenue.toLocaleString();
+            const growthEl = document.getElementById('kpiGrowth');
+            growthEl.innerText = (p.growth >= 0 ? '+' : '') + p.growth + '%';
+            growthEl.className = (p.growth >= 0 ? 'text-emerald-600' : 'text-red-600') + ' text-2xl font-bold';
+            document.getElementById('kpiConfidence').innerText = p.confidence + '%';
+
+            if (data.trend && data.trend.length) {
+                const labels = data.trend.map(t => t.month);
+                const visitors = data.trend.map(t => t.visitors);
+                chartVisitors.data.labels = labels;
+                chartVisitors.data.datasets[0].data = visitors;
+                chartVisitors.update();
+
+                chartRevenue.data.labels = labels;
+                chartRevenue.data.datasets[0].data = data.trend.map((_, i) => Math.round(p.expectedRevenue * (1 + (p.growth / 100) * (i / 6))));
+                chartRevenue.update();
+
+                chartGrowth.data.labels = labels;
+                chartGrowth.data.datasets[0].data = data.trend.map((t, i) => {
+                    const base = data.trend[0].visitors || 1;
+                    return Math.round(((t.visitors - base) / base) * 100);
+                });
+                chartGrowth.update();
+            }
+
+            const recsCard = document.getElementById('recommendationsCard');
+            const recsList = document.getElementById('recommendationsList');
+            if (data.recommendations && data.recommendations.length) {
+                recsCard.classList.remove('hidden');
+                recsList.innerHTML = data.recommendations.map(rec =>
+                    '<div class="flex items-start gap-3 p-3 bg-orange-50 rounded-xl border border-orange-100"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0 mt-0.5"></i><p class="text-sm text-gray-700">' + rec + '</p></div>'
+                ).join('');
+                lucide.createIcons();
+            } else { recsCard.classList.add('hidden'); }
+
+            if (data.prediction) saveToHistory(payload, data.prediction);
+
+        } catch (err) {
+            alert('Failed to connect to prediction server.');
+        }
+        resetBtn();
+    });
+
+    function resetBtn() {
+        btn.innerHTML = '<i data-lucide="cpu" class="w-4 h-4"></i> Predict';
+        btn.disabled = false;
+        lucide.createIcons();
+    }
+
+    function saveToHistory(input, pred) {
+        const tbody = document.getElementById('historyTableBody');
+        const row = document.createElement('tr');
+        row.className = 'border-b border-gray-100 hover:bg-gray-50';
+        row.innerHTML = '<td class="px-4 py-3 font-medium text-gray-800">' + input.destination + '</td><td class="px-4 py-3 text-gray-600">' + input.month + '</td><td class="px-4 py-3 text-gray-600">' + input.year + '</td><td class="px-4 py-3 text-gray-600">' + pred.expectedVisitors.toLocaleString() + '</td><td class="px-4 py-3 text-gray-600">\u20B9' + pred.expectedRevenue.toLocaleString() + '</td><td class="px-4 py-3 ' + (pred.growth >= 0 ? 'text-emerald-600' : 'text-red-600') + '">' + (pred.growth >= 0 ? '+' : '') + pred.growth + '%</td><td class="px-4 py-3 text-gray-600">' + pred.confidence + '%</td>';
+        tbody.prepend(row);
+    }
+}
+</script>

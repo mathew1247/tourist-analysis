@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us — TourInsight</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        primary: '#2563eb',
+                        dark: '#0f172a',
+                        light: '#f8fafc',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-light text-dark font-sans">
+    
+    <!-- Navbar -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-white/80 border-b border-slate-100 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="index.html" class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
+                        <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold text-dark tracking-tight">TourInsight</span>
+                </a>
+                <nav class="flex items-center gap-8">
+                    <a href="index.html" class="text-sm font-medium text-gray-600 hover:text-primary transition-colors">Home</a>
+                    <a href="about.html" class="text-sm font-medium text-primary transition-colors">About</a>
+                    <a href="contact.html" class="text-sm font-medium text-gray-600 hover:text-primary transition-colors">Contact</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-24 pb-16">
+        <div class="max-w-4xl mx-auto px-4">
+            <h1 class="font-display text-4xl md:text-5xl font-extrabold text-slate-900 mb-6 text-center leading-tight">About TourInsight</h1>
+            <p class="text-lg text-slate-600 text-center mb-12 max-w-2xl mx-auto font-light leading-relaxed">
+                Empowering travelers and administrators with data-driven insights to explore the scenic diversity of India.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
+                    <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-primary mb-5">
+                        <i data-lucide="compass" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-3">Our Mission</h3>
+                    <p class="text-sm text-slate-500 leading-relaxed">
+                        To simplify travel planning through immersive discovery, real-time reviews, and interactive maps, presenting tourist destinations with complete logistical data.
+                    </p>
+                </div>
+                <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
+                    <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 mb-5">
+                        <i data-lucide="bar-chart-2" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-3">Predictive Analytics</h3>
+                    <p class="text-sm text-slate-500 leading-relaxed">
+                        Allowing tourism managers to predict visitor footfalls and optimize resources using advanced machine learning models built directly into our dashboard.
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-100 rounded-3xl p-8 md:p-10 shadow-[0_10px_30px_rgba(0,0,0,0.02)]">
+                <h3 class="text-xl font-bold text-slate-800 mb-4">Our Technology Stack</h3>
+                <p class="text-sm text-slate-500 leading-relaxed mb-6">
+                    TourInsight is built with HTML5, CSS3, TailwindCSS, JavaScript (ES6), and Lucide Icons for a responsive, modern frontend experience. The backend is powered by Flask with SQLAlchemy, providing robust REST APIs.
+                </p>
+                <div class="flex flex-wrap gap-2.5">
+                    <span class="px-3.5 py-1.5 bg-slate-100 rounded-full text-xs font-semibold text-slate-600">TailwindCSS</span>
+                    <span class="px-3.5 py-1.5 bg-slate-100 rounded-full text-xs font-semibold text-slate-600">Flask Python</span>
+                    <span class="px-3.5 py-1.5 bg-slate-100 rounded-full text-xs font-semibold text-slate-600">SQLite Database</span>
+                    <span class="px-3.5 py-1.5 bg-slate-100 rounded-full text-xs font-semibold text-slate-600">Lucide Icons</span>
+                    <span class="px-3.5 py-1.5 bg-slate-100 rounded-full text-xs font-semibold text-slate-600">ChartJS</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-100 py-8">
+        <p class="text-center text-xs text-slate-400">&copy; 2026 TourInsight. All rights reserved.</p>
+    </footer>
+
+    <script>lucide.createIcons();</script>
+</body>
+</html>

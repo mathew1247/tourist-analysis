@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Tourism Analytics</title>
+    <meta name="description"
+        content="Tourism footfall and revenue analytics dashboard with insights, predictions, and destination data.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap"
+        rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        playfair: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#10b981',
+                        accent: '#f97316',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ── Base ─────────────────────────── */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* ── Sidebar ─────────────────────── */
+        #sidebar {
+            background: #fff;
+            border-right: 1px solid #f1f5f9;
+        }
+
+        .nav-icon-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 10px 8px;
+            border-radius: 14px;
+            transition: all .2s ease;
+            color: #94a3b8;
+            font-size: 10px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .nav-icon-btn:hover {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .nav-icon-btn.active {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .nav-icon-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* ── Cinematic Hero Player ────────────────────────── */
+        .cinema-device {
+            border-radius: 22px;
+            overflow: hidden;
+            position: relative;
+            background: #0d0d0d;
+            box-shadow: 0 0 0 8px #1a1a1a, 0 0 0 10px #2a2a2a, 0 40px 80px rgba(0,0,0,.7);
+            user-select: none;
+        }
+
+        /* macOS-style traffic lights */
+        .cinema-titlebar {
+            height: 32px;
+            background: #151515;
+            display: flex;
+            align-items: center;
+            padding: 0 14px;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .cinema-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+        }
+
+        .cinema-dot.red   { background: #ff5f57; }
+        .cinema-dot.yellow{ background: #febc2e; }
+        .cinema-dot.green { background: #28c840; }
+
+        /* Main featured area */
+        .cinema-screen {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/7;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .cinema-slide {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity .9s ease;
+        }
+
+        .cinema-slide.active {
+            opacity: 1;
+        }
+
+        .cinema-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Ken-Burns zoom on active slide */
+        @keyframes kenburns {
+            0%   { transform: scale(1)   translateX(0); }
+            100% { transform: scale(1.08) translateX(-1%); }
+        }
+        .cinema-slide.active img {
+            animation: kenburns 8s ease forwards;
+        }
+
+        /* Cinematic gradient overlay */
+        .cinema-overlay {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(to right,  rgba(0,0,0,.82) 0%, rgba(0,0,0,.3) 55%, transparent 100%),
+                linear-gradient(to top,    rgba(0,0,0,.75) 0%, transparent 55%);
+            z-index: 2;
+        }
+
+        /* Content over slide */
+        .cinema-meta {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: clamp(1rem, 3vw, 2rem);
+        }
+
+        .cinema-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,.13);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,.18);
+            color: #fff;
+            font-size: .65rem;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            width: fit-content;
+        }
+
+        .cinema-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.6rem, 4vw, 2.8rem);
+            font-weight: 900;
+            color: #fff;
+            line-height: 1.08;
+            text-shadow: 0 4px 24px rgba(0,0,0,.6);
+            margin-bottom: 6px;
+        }
+
+        .cinema-info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .cinema-info-pill {
+            font-size: .7rem;
+            font-weight: 600;
+            color: rgba(255,255,255,.75);
+        }
+
+        .cinema-info-sep {
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.4);
+        }
+
+        .cinema-rating-stars {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            color: #fbbf24;
+            font-size: .75rem;
+        }
+
+
+        /* Episode / destination thumbnail strip */
+        .cinema-strip {
+            background: rgba(13,13,13,.95);
+            padding: 10px 16px;
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .cinema-strip::-webkit-scrollbar { display: none; }
+
+        .cinema-thumb {
+            position: relative;
+            flex-shrink: 0;
+            width: 100px;
+            border-radius: 6px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color .25s ease, transform .25s ease;
+        }
+
+        .cinema-thumb.active {
+            border-color: #fff;
+        }
+
+        .cinema-thumb:hover {
+            transform: scale(1.05);
+            border-color: rgba(255,255,255,.5);
+        }
+
+        .cinema-thumb img {
+            width: 100%;
+            height: 60px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .cinema-thumb-num {
+            position: absolute;
+            bottom: 3px;
+            left: 5px;
+            font-size: .6rem;
+            font-weight: 800;
+            color: rgba(255,255,255,.9);
+            letter-spacing: .05em;
+        }
+
+        /* Progress bar on active thumb */
+        .cinema-thumb-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 2px;
+            background: #fff;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .btn-explore { display:none; }  /* hide old btn, replaced below */
+        .btn-how    { display:none; }  /* hide old btn-how */
+        .play-circle { display:none; }
+
+        /* ── Search Card ─────────────────── */
+        .search-card {
+            background: #fff;
+            border-radius: 22px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .1);
+            padding: 1.1rem 1.5rem;
+            margin-top: -28px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .search-divider {
+            width: 1px;
+            background: #e2e8f0;
+            height: 36px;
+            align-self: center;
+        }
+
+        .search-field-lbl {
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+
+        .search-field-val {
+            font-size: .875rem;
+            font-weight: 500;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .search-field-sub {
+            font-size: .75rem;
+            color: #94a3b8;
+        }
+
+        .search-go {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            cursor: pointer;
+            transition: all .25s ease;
+            border: none;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, .35);
+        }
+
+        .search-go:hover {
+            transform: scale(1.08);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, .45);
+        }
+
+        /* ── Feature Pills ───────────────── */
+        .feature-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: .82rem;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .feature-pill-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2563eb;
+            flex-shrink: 0;
+            transition: all .2s ease;
+        }
+
+        .feature-pill:hover .feature-pill-icon {
+            background: #eff6ff;
+            transform: scale(1.08);
+        }
+
+        /* ── Section Header ──────────────── */
+        .section-hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .view-all-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .82rem;
+            font-weight: 600;
+            color: #2563eb;
+            text-decoration: none;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: #eff6ff;
+            transition: all .2s ease;
+        }
+
+        .view-all-btn:hover {
+            background: #dbeafe;
+        }
+
+        /* ── Cinematic Destination Carousel ──────────────── */
+        .dest-carousel-wrap {
+            position: relative;
+            overflow: hidden;
+            border-radius: 24px;
+            background: #0b0f1a;
+            padding: 0 0 20px 0;
+        }
+
+        .dest-carousel-track {
+            display: flex;
+            gap: 18px;
+            padding: 40px 24px 8px 24px;
+            transition: transform .5s cubic-bezier(.4,0,.2,1);
+            will-change: transform;
+        }
+
+        /* ── Cinematic Card ── */
+        .dest-card {
+            border-radius: 22px;
+            position: relative;
+            flex-shrink: 0;
+            width: 190px;
+            height: 260px;
+            cursor: pointer;
+            transition: transform .4s cubic-bezier(.34,1.56,.64,1), box-shadow .35s ease;
+            box-shadow: 0 8px 32px rgba(0,0,0,.45);
+            overflow: visible;
+        }
+
+        .dest-card:hover {
+            transform: translateY(-10px) scale(1.04);
+            box-shadow: 0 24px 60px rgba(0,0,0,.6);
+            z-index: 5;
+        }
+
+        .dest-card-bg {
+            border-radius: 22px;
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+        }
+
+        .dest-card-bg img.bg-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            border-radius: 22px;
+        }
+
+        .dest-card-bg-gradient {
+            position: absolute;
+            inset: 0;
+            border-radius: 22px;
+        }
+
+        /* Pop-out character/image */
+        .dest-card-hero {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px;
+            height: 200px;
+            z-index: 4;
+            pointer-events: none;
+            transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+            filter: drop-shadow(0 16px 32px rgba(0,0,0,.5));
+        }
+
+        .dest-card:hover .dest-card-hero {
+            transform: translateX(-50%) translateY(-14px) scale(1.1);
+        }
+
+        .dest-card-body {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: .75rem 1rem 1rem;
+            z-index: 3;
+            border-radius: 0 0 22px 22px;
+        }
+
+        .dest-card-name {
+            color: #fff;
+            font-weight: 800;
+            font-size: 1rem;
+            letter-spacing: -.01em;
+            text-shadow: 0 2px 8px rgba(0,0,0,.5);
+        }
+
+        .dest-card-loc {
+            color: rgba(255,255,255,.7);
+            font-size: .68rem;
+            font-weight: 500;
+            margin-top: 1px;
+        }
+
+        .dest-card-top {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            left: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 5;
+        }
+
+        .heart-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+            color: #cbd5e1;
+            transition: all .2s ease;
+        }
+
+        .heart-btn:hover, .heart-btn.active {
+            color: #ef4444;
+            background: #fff;
+        }
+
+        .star-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: rgba(0,0,0,.5);
+            backdrop-filter: blur(8px);
+            color: #fbbf24;
+            font-size: .7rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 20px;
+        }
+
+        .dest-from { color: rgba(255,255,255,.7); font-size: .65rem; margin-top: 3px; }
+        .dest-price { color: #fff; font-size: .85rem; font-weight: 700; }
+
+        /* ── Carousel Nav ── */
+        .carousel-nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,.2);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all .25s ease;
+            z-index: 10;
+            font-size: .75rem;
+            font-weight: 700;
+        }
+
+        .carousel-nav-btn:hover {
+            background: rgba(255,255,255,.25);
+            border-color: rgba(255,255,255,.4);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .carousel-prev { left: 10px; }
+        .carousel-next { right: 10px; }
+
+        .carousel-dots {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            padding-top: 4px;
+        }
+
+        .carousel-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.3);
+            cursor: pointer;
+            transition: all .25s ease;
+        }
+
+        .carousel-dot.active {
+            background: #fff;
+            width: 18px;
+            border-radius: 4px;
+        }
+
+        /* ── Analytics Modal ── */
+        #dest-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.6);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .3s ease;
+        }
+
+        #dest-modal-overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        #dest-modal {
+            background: #fff;
+            border-radius: 28px 28px 0 0;
+            width: 100%;
+            max-width: 520px;
+            padding: 0;
+            transform: translateY(100%);
+            transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+            overflow: hidden;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        #dest-modal-overlay.open #dest-modal {
+            transform: translateY(0);
+        }
+
+        .modal-hero {
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+        }
+
+        .modal-hero img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .modal-hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,.6) 0%, transparent 60%);
+        }
+
+        .modal-hero-badge {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            background: rgba(0,0,0,.5);
+            backdrop-filter: blur(8px);
+            color: #fbbf24;
+            font-size: .75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .modal-hero-title {
+            position: absolute;
+            bottom: 14px;
+            left: 16px;
+            color: #fff;
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .modal-hero-sub {
+            position: absolute;
+            bottom: 14px;
+            left: 16px;
+            color: rgba(255,255,255,.75);
+            font-size: .78rem;
+        }
+
+        .modal-body {
+            padding: 1.25rem 1.5rem 2rem;
+        }
+
+        .modal-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 1.25rem;
+        }
+
+        .modal-stat-card {
+            border-radius: 16px;
+            padding: .85rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .modal-stat-label {
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            opacity: .7;
+        }
+
+        .modal-stat-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .modal-stat-sub {
+            font-size: .7rem;
+            opacity: .65;
+        }
+
+        .modal-mini-chart {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(0,0,0,.4);
+            backdrop-filter: blur(6px);
+            border: none;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 700;
+            transition: background .2s;
+            z-index: 10;
+        }
+
+        .modal-close-btn:hover { background: rgba(0,0,0,.65); }
+
+        .modal-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .72rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
+
+        /* ── Adventure Banner ────────────── */
+        .adventure-card {
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            background: url('assets/images/adventure_banner.png') center/cover no-repeat;
+            min-height: 200px;
+        }
+
+        .adventure-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(10, 15, 40, .75) 0%, rgba(10, 15, 40, .2) 100%);
+        }
+
+        .adventure-content {
+            position: relative;
+            z-index: 2;
+            padding: 1.75rem;
+        }
+
+        /* ── Stats Mini Cards ────────────── */
+        .mini-stat {
+            background: #fff;
+            border-radius: 16px;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+            border: 1px solid #f1f5f9;
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+        .mini-stat:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .1);
+        }
+
+        /* ── Dark Mode Toggle ────────────── */
+        .mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: .75rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .mode-btn {
+            padding: 3px 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .mode-btn.active {
+            background: #fff;
+            color: #0f172a;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
+
+        @keyframes shimmer {
+            0% { background-position: -400px 0; }
+            100% { background-position: 400px 0; }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50" style="display:flex; height:100vh; overflow:hidden;">
+
+    <!-- ═══════════════════════════════════════════
+         ICON SIDEBAR  (Wanderly-style narrow sidebar)
+    ═══════════════════════════════════════════════ -->
+    <aside id="wanderly-sidebar"
+        class="hidden lg:flex flex-col items-center py-5 px-2 gap-2 border-r border-slate-100 bg-white z-50"
+        style="width:76px; flex-shrink:0;">
+        <!-- Logo -->
+        <div class="mb-4 flex flex-col items-center gap-1">
+            <div class="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center">
+                <i data-lucide="map" class="w-5 h-5 text-white"></i>
+            </div>
+            <span
+                style="font-size:.52rem; font-weight:800; letter-spacing:.12em; color:#1e293b; text-transform:uppercase;">Tour</span>
+        </div>
+
+        <div class="flex flex-col items-center gap-1 flex-1 w-full">
+            <a href="dashboard.html" class="nav-icon-btn active w-full">
+                <i data-lucide="compass"></i>
+                <span>Explore</span>
+            </a>
+            <a href="records.html" class="nav-icon-btn w-full">
+                <i data-lucide="database"></i>
+                <span>Records</span>
+            </a>
+            <a href="analytics.html" class="nav-icon-btn w-full">
+                <i data-lucide="bar-chart-2"></i>
+                <span>Analytics</span>
+            </a>
+            <a href="prediction.html" class="nav-icon-btn w-full">
+                <i data-lucide="trending-up"></i>
+                <span>Predict</span>
+            </a>
+            <a href="reports.html" class="nav-icon-btn w-full">
+                <i data-lucide="file-text"></i>
+                <span>Reports</span>
+            </a>
+        </div>
+
+        <!-- Bottom -->
+        <div class="flex flex-col items-center gap-3 mt-auto">
+            <a href="profile.html" class="nav-icon-btn w-full">
+                <img src="https://ui-avatars.com/api/?name=Admin&background=2563eb&color=fff&size=32"
+                    class="w-8 h-8 rounded-full ring-2 ring-blue-200" alt="Profile">
+                <span>Profile</span>
+            </a>
+            <div class="mode-toggle flex-col" style="padding:6px 6px; gap:4px;">
+                <div class="mode-btn active text-center" id="lightMode">☀</div>
+                <div class="mode-btn text-center" id="darkMode">🌙</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ═══════════════════════════════════════════
+         MAIN CONTENT AREA
+    ═══════════════════════════════════════════════ -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+
+        <!-- ── Top Navbar ── -->
+        <header class="bg-white border-b border-slate-100 flex items-center justify-between px-4 lg:px-6 flex-shrink-0"
+            style="height:62px;">
+            <!-- Mobile hamburger + logo -->
+            <div class="flex items-center gap-3">
+                <button id="mob-menu" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-xl bg-blue-600 flex items-center justify-center lg:hidden">
+                        <i data-lucide="map" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <span class="font-bold text-slate-900 text-base">TourAnalytics</span>
+                </div>
+            </div>
+
+            <!-- Search bar -->
+            <div class="hidden md:flex items-center gap-2 bg-slate-100 rounded-full px-4 py-2 flex-1 max-w-xs mx-6">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                <input type="text" placeholder="Search destinations, experiences…"
+                    class="bg-transparent text-sm text-slate-700 outline-none w-full placeholder-slate-400">
+            </div>
+
+            <!-- Right: Locale + Notif + Avatar -->
+            <div class="flex items-center gap-3">
+                <button
+                    class="hidden sm:flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors">
+                    <i data-lucide="globe" class="w-4 h-4"></i> EN
+                    <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                </button>
+
+                <button id="notif-btn"
+                    class="relative w-9 h-9 rounded-full bg-slate-100 hover:bg-blue-50 flex items-center justify-center text-slate-500 hover:text-blue-600 transition-colors">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                </button>
+
+                <button id="hamburger-menu-btn"
+                    class="w-9 h-9 rounded-full bg-slate-100 hover:bg-blue-50 flex items-center justify-center text-slate-500 hover:text-blue-600 transition-colors">
+                    <i data-lucide="align-justify" class="w-4 h-4"></i>
+                </button>
+
+                <a href="profile.html">
+                    <img src="https://ui-avatars.com/api/?name=Admin+User&background=2563eb&color=fff&size=36"
+                        alt="Profile"
+                        class="w-9 h-9 rounded-full ring-2 ring-blue-200 cursor-pointer hover:ring-blue-400 transition-all">
+                </a>
+            </div>
+        </header>
+
+        <!-- ── Scrollable Body ── -->
+        <main class="flex-1 overflow-y-auto">
+            <div class="px-4 lg:px-8 py-6 max-w-6xl mx-auto space-y-6">
+
+                <!-- ═══ CINEMATIC HERO PLAYER ══════════════════════ -->
+                <div class="cinema-device">
+
+                    <!-- Title bar -->
+                    <div class="cinema-titlebar">
+                        <span class="cinema-dot red"></span>
+                        <span class="cinema-dot yellow"></span>
+                        <span class="cinema-dot green"></span>
+                    </div>
+
+                    <!-- Main screen -->
+                    <div class="cinema-screen" id="cinemaScreen">
+
+                        <!-- Slides -->
+                        <div class="cinema-slide active" data-slide="0">
+                            <img src="../assets/images/kerala_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=900&h=500&fit=crop'" alt="Kerala">
+                        </div>
+                        <div class="cinema-slide" data-slide="1">
+                            <img src="../assets/images/bali_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=900&h=500&fit=crop'" alt="Bali">
+                        </div>
+                        <div class="cinema-slide" data-slide="2">
+                            <img src="../assets/images/manali_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&h=500&fit=crop'" alt="Manali">
+                        </div>
+                        <div class="cinema-slide" data-slide="3">
+                            <img src="../assets/images/goa_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=900&h=500&fit=crop'" alt="Goa">
+                        </div>
+                        <div class="cinema-slide" data-slide="4">
+                            <img src="https://images.unsplash.com/photo-1477587458883-47145ed94245?w=900&h=500&fit=crop" alt="Jaipur">
+                        </div>
+
+                        <!-- Overlay + Meta -->
+                        <div class="cinema-overlay"></div>
+                        <div class="cinema-meta">
+                            <span class="cinema-badge" id="cinemaBadge">🌿 South India &nbsp;·&nbsp; 2026 &nbsp;·&nbsp; Adventure</span>
+                            <h1 class="cinema-title" id="cinemaTitle">Kerala</h1>
+                            <div class="cinema-info-row">
+                                <span class="cinema-info-pill" id="cinemaRegion">South India</span>
+                                <span class="cinema-info-sep"></span>
+                                <span class="cinema-info-pill">2026</span>
+                                <span class="cinema-info-sep"></span>
+                                <span class="cinema-info-pill" id="cinemaTag">Backwaters · Eco</span>
+                                <span class="cinema-info-sep"></span>
+                                <span class="cinema-rating-stars" id="cinemaStars">★★★★★</span>
+                                <span class="cinema-info-pill" id="cinemaRating">4.9</span>
+                            </div>
+
+                        </div>
+
+                    </div><!-- /cinema-screen -->
+
+                    <!-- Destination thumbnail strip -->
+                    <div class="cinema-strip" id="cinemaStrip">
+                        <div class="cinema-thumb active" data-thumb="0">
+                            <img src="../assets/images/kerala_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=200&h=120&fit=crop'" alt="Kerala">
+                            <span class="cinema-thumb-num">01</span>
+                            <div class="cinema-thumb-bar" id="thumbBar0"></div>
+                        </div>
+                        <div class="cinema-thumb" data-thumb="1">
+                            <img src="../assets/images/bali_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=200&h=120&fit=crop'" alt="Bali">
+                            <span class="cinema-thumb-num">02</span>
+                            <div class="cinema-thumb-bar" id="thumbBar1"></div>
+                        </div>
+                        <div class="cinema-thumb" data-thumb="2">
+                            <img src="../assets/images/manali_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=120&fit=crop'" alt="Manali">
+                            <span class="cinema-thumb-num">03</span>
+                            <div class="cinema-thumb-bar" id="thumbBar2"></div>
+                        </div>
+                        <div class="cinema-thumb" data-thumb="3">
+                            <img src="../assets/images/goa_dest.png"
+                                onerror="this.src='https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=200&h=120&fit=crop'" alt="Goa">
+                            <span class="cinema-thumb-num">04</span>
+                            <div class="cinema-thumb-bar" id="thumbBar3"></div>
+                        </div>
+                        <div class="cinema-thumb" data-thumb="4">
+                            <img src="https://images.unsplash.com/photo-1477587458883-47145ed94245?w=200&h=120&fit=crop" alt="Jaipur">
+                            <span class="cinema-thumb-num">05</span>
+                            <div class="cinema-thumb-bar" id="thumbBar4"></div>
+                        </div>
+                    </div>
+
+                </div><!-- /cinema-device -->
+
+                <!-- ═══ FLOATING SEARCH CARD ════════════════════════ -->
+                <div class="search-card">
+                    <div class="flex flex-wrap md:flex-nowrap items-center gap-3">
+
+                        <!-- Where to? -->
+                        <div class="flex items-center gap-3 flex-1 min-w-[140px]">
+                            <div
+                                class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 flex-shrink-0">
+                                <i data-lucide="map-pin" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="search-field-lbl">Where to?</div>
+                                <select
+                                    class="search-field-val bg-transparent border-none outline-none cursor-pointer w-full"
+                                    style="color:#0f172a; font-weight:500; font-size:.875rem;">
+                                    <option>Search destinations</option>
+                                    <option>Kerala</option>
+                                    <option>Goa</option>
+                                    <option>Manali</option>
+                                    <option>Jaipur</option>
+                                    <option>Ooty</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="search-divider hidden md:block"></div>
+
+                        <!-- Check in -->
+                        <div class="flex items-center gap-3 flex-1 min-w-[110px]">
+                            <div
+                                class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 flex-shrink-0">
+                                <i data-lucide="calendar" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="search-field-lbl">Month</div>
+                                <select class="search-field-val bg-transparent border-none outline-none cursor-pointer"
+                                    style="color:#0f172a; font-weight:500; font-size:.875rem;">
+                                    <option>All Months</option>
+                                    <option>January</option>
+                                    <option>February</option>
+                                    <option>March</option>
+                                    <option>April</option>
+                                    <option>May</option>
+                                    <option>June</option>
+                                    <option>July</option>
+                                    <option>August</option>
+                                    <option>September</option>
+                                    <option>October</option>
+                                    <option>November</option>
+                                    <option>December</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="search-divider hidden md:block"></div>
+
+                        <!-- Year -->
+                        <div class="flex items-center gap-3 flex-1 min-w-[100px]">
+                            <div
+                                class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 flex-shrink-0">
+                                <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="search-field-lbl">Year</div>
+                                <select class="search-field-val bg-transparent border-none outline-none cursor-pointer"
+                                    style="color:#0f172a; font-weight:500; font-size:.875rem;">
+                                    <option>All Years</option>
+                                    <option>2026</option>
+                                    <option>2025</option>
+                                    <option>2024</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="search-divider hidden md:block"></div>
+
+                        <!-- Travelers -->
+                        <div class="flex items-center gap-3 flex-1 min-w-[110px]">
+                            <div
+                                class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 flex-shrink-0">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="search-field-lbl">Travelers</div>
+                                <div class="search-field-val">102,540 Total</div>
+                                <div class="search-field-sub">YTD</div>
+                            </div>
+                        </div>
+
+                        <!-- Search Button -->
+                        <button class="search-go ml-auto" id="searchBtn">
+                            <i data-lucide="search" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ═══ FEATURE PILLS ═══════════════════════════════ -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon"><i data-lucide="award" class="w-4 h-4"></i></div>
+                        <div>
+                            <div class="font-semibold text-slate-700 text-sm">Top Destinations</div>
+                            <div class="text-xs text-slate-400">Handpicked just for you</div>
+                        </div>
+                    </div>
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon" style="background:#f0fdf4;color:#16a34a;"><i
+                                data-lucide="trending-up" class="w-4 h-4"></i></div>
+                        <div>
+                            <div class="font-semibold text-slate-700 text-sm">Revenue Growth</div>
+                            <div class="text-xs text-slate-400">18% vs last month</div>
+                        </div>
+                    </div>
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon" style="background:#fff7ed;color:#ea580c;"><i data-lucide="clock"
+                                class="w-4 h-4"></i></div>
+                        <div>
+                            <div class="font-semibold text-slate-700 text-sm">24/7 Monitoring</div>
+                            <div class="text-xs text-slate-400">Real-time analytics</div>
+                        </div>
+                    </div>
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon" style="background:#fdf4ff;color:#9333ea;"><i
+                                data-lucide="shield-check" class="w-4 h-4"></i></div>
+                        <div>
+                            <div class="font-semibold text-slate-700 text-sm">Secure Platform</div>
+                            <div class="text-xs text-slate-400">Enterprise grade</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ KPI MINI STATS ══════════════════════════════ -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="mini-stat">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total
+                                Visitors</span>
+                            <span class="w-7 h-7 rounded-xl bg-blue-50 flex items-center justify-center">
+                                <i data-lucide="users" class="w-3.5 h-3.5 text-blue-600"></i>
+                            </span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">102,540</div>
+                        <div class="flex items-center gap-1 mt-1">
+                            <span
+                                class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                                <i data-lucide="trending-up" class="w-2.5 h-2.5"></i> 12.5%
+                            </span>
+                            <span class="text-xs text-slate-400">vs last month</span>
+                        </div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Revenue</span>
+                            <span class="w-7 h-7 rounded-xl bg-emerald-50 flex items-center justify-center">
+                                <i data-lucide="indian-rupee" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            </span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">₹18.5L</div>
+                        <div class="flex items-center gap-1 mt-1">
+                            <span
+                                class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                                <i data-lucide="trending-up" class="w-2.5 h-2.5"></i> 8.2%
+                            </span>
+                            <span class="text-xs text-slate-400">vs last month</span>
+                        </div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Growth
+                                Rate</span>
+                            <span class="w-7 h-7 rounded-xl bg-orange-50 flex items-center justify-center">
+                                <i data-lucide="bar-chart" class="w-3.5 h-3.5 text-orange-500"></i>
+                            </span>
+                        </div>
+                        <div class="text-2xl font-bold text-slate-900">18%</div>
+                        <div class="flex items-center gap-1 mt-1">
+                            <span
+                                class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full">Consistent</span>
+                            <span class="text-xs text-slate-400">6 months</span>
+                        </div>
+                    </div>
+                    <div class="mini-stat" style="background:linear-gradient(135deg,#1e3a8a,#2563eb); border:none;">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-blue-200">Prediction</span>
+                            <span class="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center">
+                                <i data-lucide="target" class="w-3.5 h-3.5 text-white"></i>
+                            </span>
+                        </div>
+                        <div class="text-2xl font-bold text-white">12,000</div>
+                        <div class="flex items-center gap-1 mt-1">
+                            <a href="prediction.html"
+                                class="text-xs font-semibold text-white bg-white/20 px-2 py-0.5 rounded-full hover:bg-white/30 transition-colors">
+                                View Details →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ TOP DESTINATIONS (Cinematic Carousel) ══════════ -->
+                <div>
+                    <div class="section-hdr mb-4">
+                        <h2 class="section-title">Top Destinations</h2>
+                        <a href="records.html" class="view-all-btn">
+                            View all <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+
+                    <!-- Cinematic Carousel -->
+                    <div class="dest-carousel-wrap" style="background:linear-gradient(135deg,#0b0f1a 0%,#1a1035 50%,#0b1a2e 100%);">
+
+                        <!-- Prev / Next nav -->
+                        <button class="carousel-nav-btn carousel-prev" id="destPrev" aria-label="Previous">
+                            ‹
+                        </button>
+                        <button class="carousel-nav-btn carousel-next" id="destNext" aria-label="Next">
+                            ›
+                        </button>
+
+                        <!-- Track -->
+                        <div class="dest-carousel-track" id="destTrack">
+
+                            <!-- Card 1: Kerala -->
+                            <div class="dest-card" data-dest-id="0">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="../assets/images/kerala_dest.png" alt="Kerala"
+                                        onerror="this.src='https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=400'">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(0,80,60,.85) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="../assets/images/kerala_dest.png"
+                                    onerror="this.src='https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=300&h=380&fit=crop&crop=center'" alt="Kerala">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.9</span>
+                                    <button class="heart-btn" data-dest="kerala"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Kerala</div>
+                                    <div class="dest-card-loc">South India</div>
+                                    <div class="dest-from">Peak · 12,500 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Bali -->
+                            <div class="dest-card" data-dest-id="1">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="../assets/images/bali_dest.png" alt="Bali"
+                                        onerror="this.src='https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=400'">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(80,20,0,.85) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="../assets/images/bali_dest.png"
+                                    onerror="this.src='https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=300&h=380&fit=crop&crop=center'" alt="Bali">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.8</span>
+                                    <button class="heart-btn" data-dest="bali"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Bali</div>
+                                    <div class="dest-card-loc">Indonesia</div>
+                                    <div class="dest-from">Peak · 21,000 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 3: Manali -->
+                            <div class="dest-card" data-dest-id="2">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="../assets/images/manali_dest.png" alt="Manali"
+                                        onerror="this.src='https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400'">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(0,30,80,.85) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="../assets/images/manali_dest.png"
+                                    onerror="this.src='https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=300&h=380&fit=crop&crop=center'" alt="Manali">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.7</span>
+                                    <button class="heart-btn" data-dest="manali"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Manali</div>
+                                    <div class="dest-card-loc">Himachal Pradesh</div>
+                                    <div class="dest-from">Peak · 8,900 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 4: Goa -->
+                            <div class="dest-card" data-dest-id="3">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="../assets/images/goa_dest.png" alt="Goa"
+                                        onerror="this.src='https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=400'">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(0,60,80,.85) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="../assets/images/goa_dest.png"
+                                    onerror="this.src='https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=300&h=380&fit=crop&crop=center'" alt="Goa">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.6</span>
+                                    <button class="heart-btn" data-dest="goa"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Goa</div>
+                                    <div class="dest-card-loc">West India</div>
+                                    <div class="dest-from">Peak · 9,500 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 5: Jaipur -->
+                            <div class="dest-card" data-dest-id="4" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);">
+                                <div class="dest-card-bg">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(60,10,90,.9) 0%,transparent 55%);"></div>
+                                    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5rem;">🏰</div>
+                                </div>
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.5</span>
+                                    <button class="heart-btn" data-dest="jaipur"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Jaipur</div>
+                                    <div class="dest-card-loc">Rajasthan</div>
+                                    <div class="dest-from">Peak · 6,200 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 6: Ooty -->
+                            <div class="dest-card" data-dest-id="5">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="https://images.unsplash.com/photo-1593693397690-362cb9666fc2?w=400" alt="Ooty">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(10,60,20,.9) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="https://images.unsplash.com/photo-1593693397690-362cb9666fc2?w=300&h=380&fit=crop&crop=center" alt="Ooty">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.4</span>
+                                    <button class="heart-btn" data-dest="ooty"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Ooty</div>
+                                    <div class="dest-card-loc">Tamil Nadu</div>
+                                    <div class="dest-from">Peak · 5,400 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 7: Alleppey -->
+                            <div class="dest-card" data-dest-id="6">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="https://images.unsplash.com/photo-1596797038530-2c107229654b?w=400" alt="Alleppey"
+                                        onerror="this.src='https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=400'">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(0,70,90,.85) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="https://images.unsplash.com/photo-1596797038530-2c107229654b?w=300&h=380&fit=crop&crop=center"
+                                    onerror="this.src='https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=300&h=380&fit=crop&crop=center'" alt="Alleppey">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.5</span>
+                                    <button class="heart-btn" data-dest="alleppey"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Alleppey</div>
+                                    <div class="dest-card-loc">Kerala</div>
+                                    <div class="dest-from">Peak · 8,200 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 8: Varanasi -->
+                            <div class="dest-card" data-dest-id="7">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="https://images.unsplash.com/photo-1561361058-c24cecae35ca?w=400" alt="Varanasi"
+                                        onerror="this.src='https://images.unsplash.com/photo-1566837945700-30057527ade0?w=400'">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(80,40,0,.85) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="https://images.unsplash.com/photo-1561361058-c24cecae35ca?w=300&h=380&fit=crop&crop=center"
+                                    onerror="this.src='https://images.unsplash.com/photo-1566837945700-30057527ade0?w=300&h=380&fit=crop&crop=center'" alt="Varanasi">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.6</span>
+                                    <button class="heart-btn" data-dest="varanasi"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Varanasi</div>
+                                    <div class="dest-card-loc">Uttar Pradesh</div>
+                                    <div class="dest-from">Peak · 7,800 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 9: Leh Ladakh -->
+                            <div class="dest-card" data-dest-id="8">
+                                <div class="dest-card-bg">
+                                    <img class="bg-img" src="https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=400" alt="Leh"
+                                        onerror="this.src='https://images.unsplash.com/photo-1580651315530-69c8e0026377?w=400'">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(10,30,60,.85) 0%,rgba(0,0,0,.1) 55%);"></div>
+                                </div>
+                                <img class="dest-card-hero" src="https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=300&h=380&fit=crop&crop=center"
+                                    onerror="this.src='https://images.unsplash.com/photo-1580651315530-69c8e0026377?w=300&h=380&fit=crop&crop=center'" alt="Leh">
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.8</span>
+                                    <button class="heart-btn" data-dest="leh"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Leh Ladakh</div>
+                                    <div class="dest-card-loc">Ladakh</div>
+                                    <div class="dest-from">Peak · 4,600 visitors</div>
+                                </div>
+                            </div>
+
+                            <!-- Card 10: Rishikesh -->
+                            <div class="dest-card" data-dest-id="9" style="background:linear-gradient(135deg,#e67e22,#d35400);">
+                                <div class="dest-card-bg">
+                                    <div class="dest-card-bg-gradient" style="background:linear-gradient(to top,rgba(120,50,0,.9) 0%,transparent 55%);"></div>
+                                    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5rem;">🧘</div>
+                                </div>
+                                <div class="dest-card-top">
+                                    <span class="star-badge">★ 4.3</span>
+                                    <button class="heart-btn" data-dest="rishikesh"><i data-lucide="heart" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div class="dest-card-body">
+                                    <div class="dest-card-name">Rishikesh</div>
+                                    <div class="dest-card-loc">Uttarakhand</div>
+                                    <div class="dest-from">Peak · 3,900 visitors</div>
+                                </div>
+                            </div>
+
+                        </div><!-- /track -->
+
+                        <!-- Dots -->
+                        <div class="carousel-dots" id="destDots"></div>
+
+                    </div><!-- /carousel-wrap -->
+                </div>
+
+                <!-- ═══ DESTINATION ANALYTICS MODAL ════════════════════ -->
+                <div id="dest-modal-overlay">
+                    <div id="dest-modal">
+                        <!-- Hero image -->
+                        <div class="modal-hero" id="modalHero">
+                            <img id="modalHeroImg" src="" alt="">
+                            <div class="modal-hero-overlay"></div>
+                            <button class="modal-close-btn" id="modalCloseBtn">✕</button>
+                            <div class="modal-hero-badge" id="modalRating">★ —</div>
+                            <div style="position:absolute;bottom:14px;left:16px;">
+                                <div class="modal-hero-title" id="modalTitle">—</div>
+                                <div class="modal-hero-sub" id="modalSub">—</div>
+                            </div>
+                        </div>
+
+                        <!-- Body -->
+                        <div class="modal-body">
+                            <!-- Tags -->
+                            <div id="modalTags" class="mb-3"></div>
+
+                            <!-- Stat grid -->
+                            <div class="modal-stat-grid">
+                                <div class="modal-stat-card" style="background:#eff6ff;color:#1d4ed8;">
+                                    <div class="modal-stat-label" style="color:#3b82f6;">Monthly Visitors</div>
+                                    <div class="modal-stat-value" id="modalVisitors">—</div>
+                                    <div class="modal-stat-sub" id="modalVisitorsTrend">—</div>
+                                </div>
+                                <div class="modal-stat-card" style="background:#f0fdf4;color:#15803d;">
+                                    <div class="modal-stat-label" style="color:#22c55e;">Revenue / Month</div>
+                                    <div class="modal-stat-value" id="modalRevenue">—</div>
+                                    <div class="modal-stat-sub" id="modalRevenueTrend">—</div>
+                                </div>
+                                <div class="modal-stat-card" style="background:#fff7ed;color:#c2410c;">
+                                    <div class="modal-stat-label" style="color:#f97316;">Growth Rate</div>
+                                    <div class="modal-stat-value" id="modalGrowth">—</div>
+                                    <div class="modal-stat-sub">vs last year</div>
+                                </div>
+                                <div class="modal-stat-card" style="background:#fdf4ff;color:#7e22ce;">
+                                    <div class="modal-stat-label" style="color:#a855f7;">Avg Stay</div>
+                                    <div class="modal-stat-value" id="modalStay">—</div>
+                                    <div class="modal-stat-sub">days per visit</div>
+                                </div>
+                            </div>
+
+                            <!-- Mini trend chart -->
+                            <div class="modal-mini-chart">
+                                <div style="font-size:.75rem;font-weight:700;color:#475569;margin-bottom:8px;">6-Month Visitor Trend</div>
+                                <div style="height:80px;">
+                                    <canvas id="modalChart"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- CTA -->
+                            <a href="records.html" class="block w-full text-center bg-gradient-to-r from-blue-600 to-blue-500 text-white font-bold py-3 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all" style="text-decoration:none;">
+                                View Full Analytics →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ BOTTOM ROW: Adventure + Chart ════════════════ -->
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 pb-8">
+
+                    <!-- Adventure Banner -->
+                    <div class="lg:col-span-2 adventure-card">
+                        <div class="adventure-content">
+                            <p class="text-white/60 text-xs font-semibold uppercase tracking-wider mb-2">Ship out.
+                                Explore.</p>
+                            <h3 class="text-white font-bold text-2xl leading-tight mb-1">Adventure<br>awaits.</h3>
+                            <p class="text-white/60 text-sm mb-6">Live fully.</p>
+                            <a href="analytics.html"
+                                class="inline-flex items-center gap-2 bg-white text-blue-700 font-semibold text-sm px-4 py-2 rounded-full hover:shadow-lg transition-all hover:scale-105">
+                                Discover Analytics <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Visitors Trend Chart -->
+                    <div class="lg:col-span-3 bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800">Visitors Trend</h3>
+                            <div class="flex items-center gap-2">
+                                <select id="trendSelect"
+                                    class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option>Last 6 Months</option>
+                                    <option>This Year</option>
+                                </select>
+                                <button id="exportDataBtn"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors">
+                                    <i data-lucide="download" class="w-3 h-3"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        <div style="height:220px;">
+                            <canvas id="visitorsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ Recent Records Table ══════════════════════════ -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-8">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800">Recent Records</h3>
+                        <a href="records.html" class="view-all-btn">
+                            View All <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50 border-b border-slate-100">
+                                <tr>
+                                    <th
+                                        class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                        Month</th>
+                                    <th
+                                        class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                        Visitors</th>
+                                    <th
+                                        class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                        Revenue</th>
+                                    <th
+                                        class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                        Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-50">
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-6 py-3.5 font-medium text-slate-900">May 2026</td>
+                                    <td class="px-6 py-3.5 text-slate-600">11,200</td>
+                                    <td class="px-6 py-3.5 font-semibold text-emerald-600">₹2,10,000</td>
+                                    <td class="px-6 py-3.5"><span
+                                            class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-2 py-0.5 rounded-full">+12%</span>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-6 py-3.5 font-medium text-slate-900">Apr 2026</td>
+                                    <td class="px-6 py-3.5 text-slate-600">10,000</td>
+                                    <td class="px-6 py-3.5 font-semibold text-emerald-600">₹1,90,000</td>
+                                    <td class="px-6 py-3.5"><span
+                                            class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-2 py-0.5 rounded-full">+8%</span>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-6 py-3.5 font-medium text-slate-900">Mar 2026</td>
+                                    <td class="px-6 py-3.5 text-slate-600">9,250</td>
+                                    <td class="px-6 py-3.5 font-semibold text-emerald-600">₹1,75,000</td>
+                                    <td class="px-6 py-3.5"><span
+                                            class="bg-red-100 text-red-600 text-xs font-semibold px-2 py-0.5 rounded-full">-2%</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div><!-- /max-w -->
+        </main>
+    </div><!-- /main-content -->
+
+    <!-- ═══ MOBILE SIDEBAR DRAWER ═══════════════════ -->
+    <div id="mob-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+    <aside id="mob-sidebar"
+        class="fixed top-0 left-0 h-full w-64 bg-white shadow-2xl z-50 transform -translate-x-full transition-transform duration-300 lg:hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+                <i data-lucide="map" class="w-5 h-5 text-white"></i>
+            </div>
+            <span class="font-bold text-slate-900">TourAnalytics</span>
+            <button id="mob-close" class="ml-auto text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <nav class="p-4 space-y-1">
+            <a href="dashboard.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-semibold text-sm">
+                <i data-lucide="compass" class="w-5 h-5"></i> Dashboard
+            </a>
+            <a href="add-record.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
+                <i data-lucide="file-plus" class="w-5 h-5 text-slate-400"></i> Add Record
+            </a>
+            <a href="records.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
+                <i data-lucide="database" class="w-5 h-5 text-slate-400"></i> Records
+            </a>
+            <a href="analytics.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
+                <i data-lucide="bar-chart-2" class="w-5 h-5 text-slate-400"></i> Analytics
+            </a>
+            <a href="prediction.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
+                <i data-lucide="trending-up" class="w-5 h-5 text-slate-400"></i> Prediction
+            </a>
+            <a href="reports.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
+                <i data-lucide="file-text" class="w-5 h-5 text-slate-400"></i> Reports
+            </a>
+            <a href="profile.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
+                <i data-lucide="user" class="w-5 h-5 text-slate-400"></i> Profile
+            </a>
+        </nav>
+        <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-100">
+            <a href="login.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-500 hover:bg-red-50 font-medium text-sm">
+                <i data-lucide="log-out" class="w-5 h-5"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <script src="../assets/js/dashboard.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+            //   CINEMATIC HERO PLAYER
+            // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+            const CINEMA_DATA = [
+                { title: 'Kerala',  region: 'South India',   tag: 'Backwaters \u00b7 Eco',     badge: '\ud83c\udf3f South India \u00b7 2026 \u00b7 Adventure', stars: '\u2605\u2605\u2605\u2605\u2605', rating: '4.9' },
+                { title: 'Bali',    region: 'Indonesia',     tag: 'Beaches \u00b7 Temples',    badge: '\ud83c\udfd6\ufe0f Indonesia \u00b7 2026 \u00b7 Culture',   stars: '\u2605\u2605\u2605\u2605\u2605', rating: '4.8' },
+                { title: 'Manali',  region: 'Himachal Pradesh', tag: 'Snow \u00b7 Trek',      badge: '\u2744\ufe0f Himachal \u00b7 2026 \u00b7 Adventure',  stars: '\u2605\u2605\u2605\u2605\u2606', rating: '4.7' },
+                { title: 'Goa',     region: 'West India',    tag: 'Beaches \u00b7 Nightlife', badge: '\ud83c\udf89 West India \u00b7 2026 \u00b7 Leisure',   stars: '\u2605\u2605\u2605\u2605\u2606', rating: '4.6' },
+                { title: 'Jaipur',  region: 'Rajasthan',     tag: 'Heritage \u00b7 Culture',  badge: '\ud83c\udff0 Rajasthan \u00b7 2026 \u00b7 Heritage',   stars: '\u2605\u2605\u2605\u2605\u2606', rating: '4.5' },
+            ];
+
+            const slides    = document.querySelectorAll('.cinema-slide');
+            const thumbs    = document.querySelectorAll('.cinema-thumb');
+            const titleEl   = document.getElementById('cinemaTitle');
+            const regionEl  = document.getElementById('cinemaRegion');
+            const tagEl     = document.getElementById('cinemaTag');
+            const badgeEl   = document.getElementById('cinemaBadge');
+            const starsEl   = document.getElementById('cinemaStars');
+            const ratingEl  = document.getElementById('cinemaRating');
+
+            const SLIDE_DURATION = 7000; // ms per slide
+            let cinemaIdx = 0;
+            let progressRaf = null;
+            let progressStart = null;
+
+            function updateMeta(idx) {
+                const d = CINEMA_DATA[idx];
+                if (!d) return;
+                // Fade text update
+                [titleEl, regionEl, tagEl, badgeEl, starsEl, ratingEl].forEach(el => {
+                    if (!el) return;
+                    el.style.transition = 'opacity .4s ease';
+                    el.style.opacity = '0';
+                });
+                setTimeout(() => {
+                    if (titleEl)  titleEl.textContent  = d.title;
+                    if (regionEl) regionEl.textContent = d.region;
+                    if (tagEl)    tagEl.textContent    = d.tag;
+                    if (badgeEl)  badgeEl.textContent  = d.badge;
+                    if (starsEl)  starsEl.textContent  = d.stars;
+                    if (ratingEl) ratingEl.textContent = d.rating;
+                    [titleEl, regionEl, tagEl, badgeEl, starsEl, ratingEl].forEach(el => {
+                        if (el) el.style.opacity = '1';
+                    });
+                }, 350);
+            }
+
+            function goToSlide(idx) {
+                // Deactivate old
+                slides[cinemaIdx]?.classList.remove('active');
+                thumbs[cinemaIdx]?.classList.remove('active');
+                // Reset all progress bars
+                document.querySelectorAll('.cinema-thumb-bar').forEach(b => b.style.width = '0%');
+                if (progressRaf) cancelAnimationFrame(progressRaf);
+
+                cinemaIdx = (idx + slides.length) % slides.length;
+
+                // Activate new
+                slides[cinemaIdx]?.classList.add('active');
+                thumbs[cinemaIdx]?.classList.add('active');
+                updateMeta(cinemaIdx);
+
+                // Animate progress bar
+                progressStart = null;
+                const bar = document.getElementById('thumbBar' + cinemaIdx);
+                function animateBar(ts) {
+                    if (!progressStart) progressStart = ts;
+                    const pct = Math.min(((ts - progressStart) / SLIDE_DURATION) * 100, 100);
+                    if (bar) bar.style.width = pct + '%';
+                    if (pct < 100) {
+                        progressRaf = requestAnimationFrame(animateBar);
+                    }
+                }
+                progressRaf = requestAnimationFrame(animateBar);
+            }
+
+            // Thumbnail click
+            thumbs.forEach((thumb, i) => {
+                thumb.addEventListener('click', () => {
+                    clearInterval(cinemaTimer);
+                    goToSlide(i);
+                    cinemaTimer = setInterval(() => goToSlide(cinemaIdx + 1), SLIDE_DURATION);
+                });
+            });
+
+            // Auto-advance
+            goToSlide(0);
+            let cinemaTimer = setInterval(() => goToSlide(cinemaIdx + 1), SLIDE_DURATION);
+
+            // ── Mobile sidebar
+            const mobMenu = document.getElementById('mob-menu');
+            const mobSidebar = document.getElementById('mob-sidebar');
+            const mobOverlay = document.getElementById('mob-overlay');
+            const mobClose = document.getElementById('mob-close');
+            const togSidebar = () => {
+                mobSidebar.classList.toggle('-translate-x-full');
+                mobOverlay.classList.toggle('hidden');
+            };
+            if (mobMenu) mobMenu.addEventListener('click', togSidebar);
+            if (mobClose) mobClose.addEventListener('click', togSidebar);
+            if (mobOverlay) mobOverlay.addEventListener('click', togSidebar);
+
+            // ── Notification button
+            const notifBtn = document.getElementById('notif-btn');
+            if (notifBtn) notifBtn.addEventListener('click', () => alert('You have no new notifications.'));
+
+            // ── Hamburger menu button
+            const hambBtn = document.getElementById('hamburger-menu-btn');
+            if (hambBtn) hambBtn.addEventListener('click', () => alert('Quick menu coming soon!'));
+
+            // ── Heart (Wishlist) buttons
+            document.querySelectorAll('.heart-btn').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    this.classList.toggle('active');
+                    const icon = this.querySelector('i');
+                    if (this.classList.contains('active')) {
+                        icon.setAttribute('data-lucide', 'heart');
+                        icon.style.fill = '#ef4444';
+                        icon.style.color = '#ef4444';
+                    } else {
+                        icon.style.fill = 'none';
+                        icon.style.color = '#cbd5e1';
+                    }
+                });
+            });
+
+            // ══════════════════════════════════════════
+            //   CINEMATIC DESTINATION CAROUSEL
+            // ══════════════════════════════════════════
+            const track = document.getElementById('destTrack');
+            const cards = Array.from(track ? track.querySelectorAll('.dest-card') : []);
+            const dotsWrap = document.getElementById('destDots');
+            const prevBtn = document.getElementById('destPrev');
+            const nextBtn = document.getElementById('destNext');
+            let currentIdx = 0;
+            const CARD_W = 208; // card width + gap
+
+            // Build dots
+            cards.forEach((_, i) => {
+                const dot = document.createElement('div');
+                dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
+                dot.addEventListener('click', () => goTo(i));
+                dotsWrap && dotsWrap.appendChild(dot);
+            });
+
+            function updateDots() {
+                const dots = dotsWrap ? dotsWrap.querySelectorAll('.carousel-dot') : [];
+                dots.forEach((d, i) => d.classList.toggle('active', i === currentIdx));
+            }
+
+            function goTo(idx) {
+                currentIdx = Math.max(0, Math.min(idx, cards.length - 1));
+                if (track) track.style.transform = `translateX(-${currentIdx * CARD_W}px)`;
+                updateDots();
+            }
+
+            if (prevBtn) prevBtn.addEventListener('click', () => goTo(currentIdx - 1));
+            if (nextBtn) nextBtn.addEventListener('click', () => goTo(currentIdx + 1));
+
+            // Touch/swipe support
+            let startX = 0;
+            if (track) {
+                track.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+                track.addEventListener('touchend', e => {
+                    const diff = startX - e.changedTouches[0].clientX;
+                    if (Math.abs(diff) > 40) goTo(currentIdx + (diff > 0 ? 1 : -1));
+                }, { passive: true });
+            }
+
+            // ══════════════════════════════════════════
+            //   DESTINATION ANALYTICS MODAL
+            // ══════════════════════════════════════════
+            const DEST_DATA = [
+                {
+                    name: 'Kerala', sub: 'South India · God\'s Own Country', rating: '★ 4.9',
+                    img: '../assets/images/kerala_dest.png',
+                    fallback: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=600',
+                    visitors: '12,500', visitorsTrend: '↑ 18% vs last month',
+                    revenue: '₹18.5L', revenueTrend: '↑ 22% vs last month',
+                    growth: '+18%', stay: '4.2',
+                    tags: [{ label: '🌊 Backwaters', color: '#e0f2fe;color:#0369a1' }, { label: '🌿 Eco Tourism', color: '#dcfce7;color:#15803d' }],
+                    trend: [6200, 7100, 8900, 10200, 11500, 12500]
+                },
+                {
+                    name: 'Bali', sub: 'Indonesia · Island of Gods', rating: '★ 4.8',
+                    img: '../assets/images/bali_dest.png',
+                    fallback: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=600',
+                    visitors: '21,000', visitorsTrend: '↑ 25% vs last month',
+                    revenue: '₹31.2L', revenueTrend: '↑ 30% vs last month',
+                    growth: '+25%', stay: '6.8',
+                    tags: [{ label: '🏖️ Beaches', color: '#fef9c3;color:#854d0e' }, { label: '🛕 Temples', color: '#fdf4ff;color:#7e22ce' }],
+                    trend: [14000, 15500, 17200, 18900, 20000, 21000]
+                },
+                {
+                    name: 'Manali', sub: 'Himachal Pradesh · Snow Capital', rating: '★ 4.7',
+                    img: '../assets/images/manali_dest.png',
+                    fallback: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600',
+                    visitors: '8,900', visitorsTrend: '↑ 12% vs last month',
+                    revenue: '₹11.8L', revenueTrend: '↑ 15% vs last month',
+                    growth: '+12%', stay: '3.5',
+                    tags: [{ label: '🏔️ Mountains', color: '#eff6ff;color:#1d4ed8' }, { label: '❄️ Snow Trek', color: '#f0f9ff;color:#0369a1' }],
+                    trend: [4800, 5500, 6200, 7100, 8200, 8900]
+                },
+                {
+                    name: 'Goa', sub: 'West India · Sun & Sand', rating: '★ 4.6',
+                    img: '../assets/images/goa_dest.png',
+                    fallback: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=600',
+                    visitors: '9,500', visitorsTrend: '↑ 8% vs last month',
+                    revenue: '₹14.2L', revenueTrend: '↑ 10% vs last month',
+                    growth: '+8%', stay: '5.1',
+                    tags: [{ label: '🎉 Nightlife', color: '#fff7ed;color:#c2410c' }, { label: '🏄 Water Sports', color: '#ecfeff;color:#0e7490' }],
+                    trend: [7200, 7600, 8000, 8800, 9200, 9500]
+                },
+                {
+                    name: 'Jaipur', sub: 'Rajasthan · Pink City', rating: '★ 4.5',
+                    img: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=600',
+                    fallback: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=600',
+                    visitors: '6,200', visitorsTrend: '↑ 9% vs last month',
+                    revenue: '₹9.1L', revenueTrend: '↑ 11% vs last month',
+                    growth: '+9%', stay: '2.8',
+                    tags: [{ label: '🏰 Heritage', color: '#fdf4ff;color:#7e22ce' }, { label: '🛍️ Shopping', color: '#fff7ed;color:#c2410c' }],
+                    trend: [3800, 4200, 4600, 5200, 5800, 6200]
+                },
+                {
+                    name: 'Ooty', sub: 'Tamil Nadu · Queen of Hills', rating: '★ 4.4',
+                    img: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?w=600',
+                    fallback: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?w=600',
+                    visitors: '5,400', visitorsTrend: '↑ 6% vs last month',
+                    revenue: '₹7.3L', revenueTrend: '↑ 7% vs last month',
+                    growth: '+6%', stay: '3.0',
+                    tags: [{ label: '🌿 Tea Gardens', color: '#dcfce7;color:#15803d' }, { label: '🚞 Toy Train', color: '#fef9c3;color:#854d0e' }],
+                    trend: [3200, 3500, 3900, 4400, 5000, 5400]
+                },
+                {
+                    name: 'Alleppey', sub: 'Kerala · Venice of the East', rating: '★ 4.5',
+                    img: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?w=600',
+                    fallback: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=600',
+                    visitors: '8,200', visitorsTrend: '↑ 14% vs last month',
+                    revenue: '₹10.5L', revenueTrend: '↑ 16% vs last month',
+                    growth: '+14%', stay: '3.8',
+                    tags: [{ label: '🛶 Houseboats', color: '#e0f2fe;color:#0369a1' }, { label: '🌴 Backwaters', color: '#dcfce7;color:#15803d' }],
+                    trend: [4800, 5200, 5900, 6700, 7500, 8200]
+                },
+                {
+                    name: 'Varanasi', sub: 'Uttar Pradesh · Spiritual Capital', rating: '★ 4.6',
+                    img: 'https://images.unsplash.com/photo-1561361058-c24cecae35ca?w=600',
+                    fallback: 'https://images.unsplash.com/photo-1566837945700-30057527ade0?w=600',
+                    visitors: '7,800', visitorsTrend: '↑ 11% vs last month',
+                    revenue: '₹8.9L', revenueTrend: '↑ 13% vs last month',
+                    growth: '+11%', stay: '2.5',
+                    tags: [{ label: '🪔 Ganga Aarti', color: '#fef9c3;color:#854d0e' }, { label: '⛩️ Temples', color: '#fdf4ff;color:#7e22ce' }],
+                    trend: [4500, 5100, 5600, 6300, 7100, 7800]
+                },
+                {
+                    name: 'Leh Ladakh', sub: 'Ladakh · Land of High Passes', rating: '★ 4.8',
+                    img: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=600',
+                    fallback: 'https://images.unsplash.com/photo-1580651315530-69c8e0026377?w=600',
+                    visitors: '4,600', visitorsTrend: '↑ 20% vs last month',
+                    revenue: '₹12.2L', revenueTrend: '↑ 24% vs last month',
+                    growth: '+20%', stay: '5.2',
+                    tags: [{ label: '🏔️ Adventure', color: '#eff6ff;color:#1d4ed8' }, { label: '📸 Photography', color: '#f0f9ff;color:#0369a1' }],
+                    trend: [1800, 2200, 2800, 3400, 4100, 4600]
+                },
+                {
+                    name: 'Rishikesh', sub: 'Uttarakhand · Yoga Capital', rating: '★ 4.3',
+                    img: 'https://images.unsplash.com/photo-1580651315530-69c8e0026377?w=600',
+                    fallback: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600',
+                    visitors: '3,900', visitorsTrend: '↑ 7% vs last month',
+                    revenue: '₹5.6L', revenueTrend: '↑ 9% vs last month',
+                    growth: '+7%', stay: '4.5',
+                    tags: [{ label: '🧘 Yoga', color: '#fdf4ff;color:#7e22ce' }, { label: '🌊 Rafting', color: '#ecfeff;color:#0e7490' }],
+                    trend: [2400, 2600, 2900, 3200, 3600, 3900]
+                }
+            ];
+
+            const overlay = document.getElementById('dest-modal-overlay');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+            let modalChartInstance = null;
+
+            function openDestModal(id) {
+                const d = DEST_DATA[id];
+                if (!d || !overlay) return;
+
+                // Hero
+                const heroImg = document.getElementById('modalHeroImg');
+                heroImg.src = d.img;
+                heroImg.onerror = () => { heroImg.src = d.fallback; };
+                document.getElementById('modalRating').textContent = d.rating;
+                document.getElementById('modalTitle').textContent = d.name;
+                document.getElementById('modalSub').textContent = d.sub;
+
+                // Tags
+                const tagsEl = document.getElementById('modalTags');
+                tagsEl.innerHTML = d.tags.map(t =>
+                    `<span class="modal-tag" style="background:${t.color.split(';')[0]};${t.color.split(';')[1]}">${t.label}</span>`
+                ).join('');
+
+                // Stats
+                document.getElementById('modalVisitors').textContent = d.visitors;
+                document.getElementById('modalVisitorsTrend').textContent = d.visitorsTrend;
+                document.getElementById('modalRevenue').textContent = d.revenue;
+                document.getElementById('modalRevenueTrend').textContent = d.revenueTrend;
+                document.getElementById('modalGrowth').textContent = d.growth;
+                document.getElementById('modalStay').textContent = d.stay;
+
+                // Mini chart
+                if (modalChartInstance) modalChartInstance.destroy();
+                const mCtx = document.getElementById('modalChart')?.getContext('2d');
+                if (mCtx) {
+                    const mGrad = mCtx.createLinearGradient(0, 0, 0, 80);
+                    mGrad.addColorStop(0, 'rgba(37,99,235,.25)');
+                    mGrad.addColorStop(1, 'rgba(37,99,235,0)');
+                    modalChartInstance = new Chart(mCtx, {
+                        type: 'line',
+                        data: {
+                            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                            datasets: [{ data: d.trend, borderColor: '#2563eb', backgroundColor: mGrad,
+                                borderWidth: 2, tension: 0.4, fill: true,
+                                pointBackgroundColor: '#fff', pointBorderColor: '#2563eb',
+                                pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5 }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(15,23,42,.9)', padding: 8, cornerRadius: 8 } },
+                            scales: {
+                                y: { display: false }, x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 9 }, color: '#94a3b8' } }
+                            }
+                        }
+                    });
+                }
+
+                overlay.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeDestModal() {
+                overlay && overlay.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+
+            // Attach card click listeners
+            cards.forEach((card) => {
+                card.addEventListener('click', function (e) {
+                    if (e.target.closest('.heart-btn')) return;
+                    openDestModal(parseInt(this.dataset.destId || '0'));
+                });
+            });
+
+            if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeDestModal);
+            if (overlay) overlay.addEventListener('click', e => { if (e.target === overlay) closeDestModal(); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDestModal(); });
+
+            // ── Search button
+            const searchBtn = document.getElementById('searchBtn');
+            if (searchBtn) searchBtn.addEventListener('click', () => {
+                searchBtn.innerHTML = '<svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>';
+                setTimeout(() => {
+                    searchBtn.innerHTML = '<i data-lucide="search" class="w-5 h-5"></i>';
+                    lucide.createIcons();
+                    alert('Filtered data loaded successfully!');
+                }, 1000);
+            });
+
+            // ── Dark/Light mode toggle
+            const lightBtn = document.getElementById('lightMode');
+            const darkBtn = document.getElementById('darkMode');
+            if (lightBtn) lightBtn.addEventListener('click', () => {
+                lightBtn.classList.add('active'); darkBtn.classList.remove('active');
+                document.body.style.filter = '';
+            });
+            if (darkBtn) darkBtn.addEventListener('click', () => {
+                darkBtn.classList.add('active'); lightBtn.classList.remove('active');
+                document.body.style.filter = 'invert(1) hue-rotate(180deg)';
+                document.querySelectorAll('img, canvas').forEach(el => el.style.filter = 'invert(1) hue-rotate(180deg)');
+            });
+
+            // ── Export button
+            const exportBtn = document.getElementById('exportDataBtn');
+            if (exportBtn) exportBtn.addEventListener('click', () => {
+                const orig = exportBtn.innerHTML;
+                exportBtn.innerHTML = '<svg class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Exporting...';
+                setTimeout(() => {
+                    exportBtn.innerHTML = orig;
+                    lucide.createIcons();
+                    alert('Dashboard data exported to CSV!');
+                }, 1000);
+            });
+
+            // ── Chart.js: Visitors Trend
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#94a3b8';
+            const ctx = document.getElementById('visitorsChart')?.getContext('2d');
+            if (ctx) {
+                const grad = ctx.createLinearGradient(0, 0, 0, 220);
+                grad.addColorStop(0, 'rgba(37,99,235,.18)');
+                grad.addColorStop(1, 'rgba(37,99,235,0)');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                        datasets: [{
+                            label: 'Visitors',
+                            data: [6500, 7800, 9250, 10000, 11200, 12000],
+                            borderColor: '#2563eb',
+                            backgroundColor: grad,
+                            borderWidth: 2.5,
+                            tension: 0.4, fill: true,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#2563eb',
+                            pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(15,23,42,.9)', padding: 10, cornerRadius: 8 } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, border: { display: false } },
+                            x: { grid: { display: false }, border: { display: false } }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

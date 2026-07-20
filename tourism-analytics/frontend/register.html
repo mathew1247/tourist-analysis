@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Tourism Analytics</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #bfe8f9 0%, #e0f2fe 100%);
+            position: relative;
+        }
+
+        .bg-cloud {
+            position: absolute;
+            background: white;
+            border-radius: 100px;
+            opacity: 0.35;
+            filter: blur(20px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .yeti-panel {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .yeti-cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 100px;
+            filter: blur(6px);
+        }
+
+        .cloud-slow {
+            width: 140px; height: 45px;
+            top: 25%; left: -160px;
+            animation: driftCloud 15s linear infinite;
+        }
+        .cloud-fast {
+            width: 100px; height: 35px;
+            top: 45%; left: -120px;
+            animation: driftCloud 10s linear infinite;
+            animation-delay: 4s;
+        }
+
+        @keyframes driftCloud {
+            to { transform: translateX(calc(100vw + 300px)); }
+        }
+
+        .yeti-character-container {
+            animation: yetiSway 4s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes yetiSway {
+            0%, 100% { transform: translate(-50%, 0) rotate(0deg) scale(1); }
+            50% { transform: translate(-50%, -3px) rotate(2deg) scale(1.02); }
+        }
+
+        .yeti-eye {
+            animation: yetiBlink 5s infinite;
+            transform-origin: center;
+        }
+
+        @keyframes yetiBlink {
+            0%, 90%, 94%, 98%, 100% { transform: scaleY(1); }
+            92%, 96% { transform: scaleY(0.1); }
+        }
+
+        .yeti-arm {
+            animation: yetiWave 3s ease-in-out infinite;
+            transform-origin: 148px 110px;
+        }
+
+        @keyframes yetiWave {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(8deg); }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex items-center justify-center overflow-hidden">
+
+    <!-- Ambient background clouds -->
+    <div class="bg-cloud w-[500px] h-[150px] top-[10%] left-[-10%]"></div>
+    <div class="bg-cloud w-[600px] h-[180px] bottom-[15%] right-[-10%]"></div>
+    <div class="bg-cloud w-[400px] h-[120px] top-[40%] right-[15%]"></div>
+
+    <!-- Centered Card -->
+    <div class="relative z-10 w-full max-w-[950px] mx-4 bg-white rounded-[32px] shadow-[0_24px_70px_rgba(0,0,0,0.08)] border border-white/50 overflow-hidden flex flex-col md:flex-row min-h-[580px]">
+        
+        <!-- Left Side: Animated Yeti Panel -->
+        <div class="w-full md:w-1/2 yeti-panel p-10 flex flex-col justify-between text-white relative min-h-[300px] md:min-h-auto overflow-hidden">
+            
+            <div class="absolute inset-0 bg-gradient-to-b from-[#38bdf8] to-[#0284c7] z-0"></div>
+            
+            <div class="yeti-cloud cloud-slow z-0"></div>
+            <div class="yeti-cloud cloud-fast z-0"></div>
+
+            <div class="absolute bottom-0 left-0 right-0 h-[28%] bg-gradient-to-t from-[#15803d] to-[#22c55e] z-10" style="clip-path: ellipse(75% 100% at 50% 100%);"></div>
+
+            <div class="relative z-20 flex items-center gap-2">
+                <div class="p-1.5 bg-white/20 rounded-lg backdrop-blur-md">
+                    <i data-lucide="compass" class="w-4 h-4 text-white"></i>
+                </div>
+                <span class="text-xs font-semibold tracking-widest uppercase">YETTI.AI</span>
+            </div>
+
+            <!-- Yeti Mascot -->
+            <div class="yeti-character-container absolute bottom-[18%] left-1/2 -translate-x-1/2 w-48 h-48 z-20">
+                <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.15)]">
+                    <path d="M50,150 C38,105 45,65 72,48 C82,38 118,38 128,48 C155,65 162,105 150,150 C145,170 135,180 100,180 C65,180 55,170 50,150 Z" fill="#ffffff" />
+                    <path d="M60,50 C48,45 38,58 48,68 Z" fill="#ffffff" />
+                    <path d="M140,50 C152,45 162,58 152,68 Z" fill="#ffffff" />
+                    <path d="M82,48 C72,25 90,15 100,32 C110,15 128,25 118,48 Z" fill="#ffffff" />
+                    <path d="M53,54 C48,50 42,57 48,62 Z" fill="#bae6fd" />
+                    <path d="M147,54 C152,50 158,57 152,62 Z" fill="#bae6fd" />
+                    <ellipse cx="100" cy="98" rx="38" ry="30" fill="#a5f3fc" />
+                    <circle cx="84" cy="92" r="10.5" fill="#0f172a" class="yeti-eye" />
+                    <circle cx="80" cy="88" r="3.5" fill="#ffffff" />
+                    <circle cx="116" cy="92" r="10.5" fill="#0f172a" class="yeti-eye" />
+                    <circle cx="112" cy="88" r="3.5" fill="#ffffff" />
+                    <ellipse cx="73" cy="105" rx="7" ry="4.5" fill="#fda4af" opacity="0.65" />
+                    <ellipse cx="127" cy="105" rx="7" ry="4.5" fill="#fda4af" opacity="0.65" />
+                    <path d="M93,109 Q100,114 107,109" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none" />
+                    <ellipse cx="100" cy="101" rx="5" ry="3" fill="#0891b2" />
+                    <path d="M50,112 C35,122 35,142 46,152 C50,156 56,147 52,142 C46,137 46,127 54,122 Z" fill="#ffffff" />
+                    <path d="M150,112 C165,122 165,142 154,152 C150,156 144,147 148,142 C154,137 154,127 146,122 Z" fill="#ffffff" class="yeti-arm" />
+                    <ellipse cx="73" cy="178" rx="15" ry="8" fill="#ffffff" />
+                    <ellipse cx="127" cy="178" rx="15" ry="8" fill="#ffffff" />
+                    <circle cx="65" cy="178" r="3" fill="#bae6fd" />
+                    <circle cx="73" cy="178" r="3" fill="#bae6fd" />
+                    <circle cx="81" cy="178" r="3" fill="#bae6fd" />
+                    <circle cx="119" cy="178" r="3" fill="#bae6fd" />
+                    <circle cx="127" cy="178" r="3" fill="#bae6fd" />
+                    <circle cx="135" cy="178" r="3" fill="#bae6fd" />
+                </svg>
+            </div>
+
+            <div class="relative z-20 mt-auto pt-24">
+                <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.1] font-sans">
+                    START YOUR<br>JOURNEY.
+                </h1>
+            </div>
+        </div>
+
+        <!-- Right Side: Register Form -->
+        <div class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center bg-white relative">
+            <div class="w-full max-w-[340px] mx-auto">
+                
+                <!-- Logo -->
+                <div class="flex flex-col items-center mb-6">
+                    <div class="w-9 h-9 bg-black rounded-xl flex items-center justify-center text-white mb-2 shadow-md">
+                        <i data-lucide="compass" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-bold text-[10px] tracking-[0.25em] text-gray-500 uppercase">Tourism Analytics</span>
+                </div>
+
+                <!-- Titles -->
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold tracking-tight text-gray-900 font-sans uppercase">Create Account</h2>
+                    <p class="text-xs text-gray-400 mt-1.5">Sign up to get started as a Tourist</p>
+                </div>
+
+                <!-- Form -->
+                <form id="registerForm" class="space-y-4">
+                    <div>
+                        <label for="username" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Full Name</label>
+                        <input type="text" id="username" required
+                               class="block w-full px-4 py-3 bg-gray-50/80 border border-gray-100 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-400 focus:bg-white transition-all placeholder-gray-400"
+                               placeholder="Enter your name">
+                    </div>
+
+                    <div>
+                        <label for="email" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Email</label>
+                        <input type="email" id="email" required
+                               class="block w-full px-4 py-3 bg-gray-50/80 border border-gray-100 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-400 focus:bg-white transition-all placeholder-gray-400"
+                               placeholder="Enter your email">
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Password</label>
+                        <div class="relative">
+                            <input type="password" id="password" required
+                                   class="block w-full pl-4 pr-10 py-3 bg-gray-50/80 border border-gray-100 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-400 focus:bg-white transition-all placeholder-gray-400"
+                                   placeholder="Create a password">
+                            <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sign Up Submit -->
+                    <button type="submit" id="registerBtn"
+                            class="w-full flex justify-center items-center py-3.5 bg-black hover:bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all duration-150 active:scale-[0.98] shadow-sm mt-6">
+                        Create Account
+                    </button>
+                </form>
+                
+                <div class="mt-8 text-center">
+                    <p class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+                        Already have an account? <a href="login.html" class="text-black font-bold hover:underline">Sign In</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        lucide.createIcons();
+
+        const togglePasswordBtn = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('password');
+        togglePasswordBtn.addEventListener('click', () => {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            const icon = togglePasswordBtn.querySelector('i');
+            icon.setAttribute('data-lucide', type === 'text' ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('registerBtn');
+            btn.disabled = true;
+            btn.innerHTML = 'Creating Account...';
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            try {
+                const res = await fetch('http://localhost:5001/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || 'Registration failed.');
+                    btn.disabled = false;
+                    btn.innerHTML = 'Create Account';
+                    return;
+                }
+                alert('Account registered successfully! Redirecting to login page...');
+                window.location.href = 'login.html';
+            } catch (err) {
+                alert('Cannot connect to backend server. Make sure the server is running on port 5001.');
+                btn.disabled = false;
+                btn.innerHTML = 'Create Account';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Record - Tourism Analytics</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700;800&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css" />
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], },
+                    colors: {
+                        primary: '#2563eb', // blue-600
+                        secondary: '#10b981', // emerald-500
+                        accent: '#f97316', // orange-500
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden lg:ml-64 w-full transition-all duration-300">
+        <!-- Navbar Container -->
+        <div id="navbar-container"></div>
+
+        <!-- Scrollable Main Area -->
+        <main class="flex-1 overflow-y-auto p-4 lg:p-8">
+            <div class="max-w-3xl mx-auto space-y-6">
+                
+                <!-- Page Header -->
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Add Tourism Data</h2>
+                    <p class="text-gray-500 text-sm mt-1">Enter new visitor and revenue records into the system.</p>
+                </div>
+
+                <!-- Form Card -->
+                <div class="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100">
+                    <form id="addRecordForm" class="space-y-6">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Month -->
+                            <div>
+                                <label for="month" class="block text-sm font-medium text-gray-700 mb-2">Month <span class="text-red-500">*</span></label>
+                                <select id="month" required class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-3 transition-colors">
+                                    <option value="" disabled selected>Select Month</option>
+                                    <option value="Jan">January</option>
+                                    <option value="Feb">February</option>
+                                    <option value="Mar">March</option>
+                                    <option value="Apr">April</option>
+                                    <option value="May">May</option>
+                                    <option value="Jun">June</option>
+                                    <option value="Jul">July</option>
+                                    <option value="Aug">August</option>
+                                    <option value="Sep">September</option>
+                                    <option value="Oct">October</option>
+                                    <option value="Nov">November</option>
+                                    <option value="Dec">December</option>
+                                </select>
+                            </div>
+
+                            <!-- Year -->
+                            <div>
+                                <label for="year" class="block text-sm font-medium text-gray-700 mb-2">Year <span class="text-red-500">*</span></label>
+                                <select id="year" required class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-3 transition-colors">
+                                    <option value="" disabled selected>Select Year</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                </select>
+                            </div>
+
+                            <!-- Visitor Count -->
+                            <div>
+                                <label for="visitors" class="block text-sm font-medium text-gray-700 mb-2">Visitor Count <span class="text-red-500">*</span></label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i data-lucide="users" class="h-5 w-5 text-gray-400"></i>
+                                    </div>
+                                    <input type="number" id="visitors" min="0" required class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full pl-10 p-3 transition-colors" placeholder="e.g. 5000">
+                                </div>
+                            </div>
+
+                            <!-- Revenue -->
+                            <div>
+                                <label for="revenue" class="block text-sm font-medium text-gray-700 mb-2">Revenue (₹) <span class="text-red-500">*</span></label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i data-lucide="indian-rupee" class="h-5 w-5 text-gray-400"></i>
+                                    </div>
+                                    <input type="number" id="revenue" min="0" required class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full pl-10 p-3 transition-colors" placeholder="e.g. 150000">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tourism Category -->
+                        <div>
+                            <label for="category" class="block text-sm font-medium text-gray-700 mb-2">Primary Tourism Category <span class="text-red-500">*</span></label>
+                            <select id="category" required class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-3 transition-colors">
+                                <option value="" disabled selected>Select Category</option>
+                                <option value="Leisure">Leisure & Recreation</option>
+                                <option value="Business">Business</option>
+                                <option value="Cultural">Cultural & Historical</option>
+                                <option value="Ecotourism">Nature & Ecotourism</option>
+                                <option value="Medical">Medical Tourism</option>
+                            </select>
+                        </div>
+
+                        <!-- Notes -->
+                        <div>
+                            <label for="notes" class="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+                            <textarea id="notes" rows="4" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-primary focus:border-primary block w-full p-3 transition-colors" placeholder="Enter any significant events, weather conditions, or notes that impacted tourism..."></textarea>
+                        </div>
+
+                        <hr class="border-gray-100 my-6">
+
+                        <!-- Buttons -->
+                        <div class="flex flex-col-reverse sm:flex-row justify-end gap-3">
+                            <button type="reset" class="px-6 py-2.5 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-xl font-medium text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200">
+                                Reset Form
+                            </button>
+                            <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-primary hover:from-blue-700 hover:to-blue-600 text-white rounded-xl font-medium text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-md flex justify-center items-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                Save Record
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Footer Container -->
+            <div id="footer-container" class="mt-8"></div>
+        </main>
+    </div>
+
+    <!-- Toast Notification (Hidden by default) -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center w-full max-w-xs p-4 space-x-3 text-gray-500 bg-white rounded-lg shadow-lg border border-gray-100" role="alert">
+        <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-emerald-500 bg-emerald-100 rounded-lg">
+            <i data-lucide="check" class="w-5 h-5"></i>
+        </div>
+        <div class="ml-3 text-sm font-normal text-gray-800">Record saved successfully.</div>
+    </div>
+
+    <!-- Components & Scripts -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="../components/sidebar.js"></script>
+    <script src="../components/navbar.js"></script>
+    <script src="../components/footer.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            AOS.init({ duration: 600, once: true });
+            renderSidebar('add-record','admin');
+            renderNavbar('Add Record');
+            renderFooter();
+            lucide.createIcons();
+
+            // Form Submit Logic
+            const form = document.getElementById('addRecordForm');
+            const toast = document.getElementById('toast');
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // Show toast
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                
+                // Reset form
+                form.reset();
+
+                // Hide toast after 3 seconds
+                setTimeout(() => {
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 3000);
+            });
+        });
+    </script>
+</body>
+</html>
