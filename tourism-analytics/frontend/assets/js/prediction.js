@@ -81,6 +81,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Load initial prediction history from backend
+    loadPredictionHistory();
+
     const form = document.getElementById('predictionForm');
     const btn = document.getElementById('predictBtn');
 
@@ -110,46 +113,62 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await res.json();
 
-            if (!data.success) {
-                alert('Prediction failed: ' + (data.error || 'Unknown error'));
+            if (!res.ok || data.success === false) {
+                alert('Prediction failed: ' + (data.error || 'Server error occurred during prediction'));
                 resetBtn();
                 return;
             }
 
-            const p = data.prediction;
+            const p = data.prediction || data;
 
-            document.getElementById('kpiVisitors').innerText = p.expectedVisitors.toLocaleString();
-            document.getElementById('kpiRevenue').innerText = '\u20B9' + p.expectedRevenue.toLocaleString();
-            document.getElementById('kpiGrowth').innerText = (p.growth >= 0 ? '+' : '') + p.growth + '%';
-            document.getElementById('kpiConfidence').innerText = p.confidence + '%';
+            // Update KPI Cards
+            if (p.expectedVisitors !== undefined) {
+                document.getElementById('kpiVisitors').innerText = p.expectedVisitors.toLocaleString();
+            }
+            if (p.expectedRevenue !== undefined) {
+                document.getElementById('kpiRevenue').innerText = '₹' + p.expectedRevenue.toLocaleString();
+            }
+            if (p.growth !== undefined) {
+                const growthElem = document.getElementById('kpiGrowth');
+                growthElem.innerText = (p.growth >= 0 ? '+' : '') + p.growth + '%';
+                growthElem.className = (p.growth >= 0 ? 'text-emerald-600' : 'text-red-600') + ' text-2xl font-bold';
+            }
+            if (p.confidence !== undefined) {
+                document.getElementById('kpiConfidence').innerText = p.confidence + '%';
+            }
 
-            document.getElementById('kpiGrowth').className = (p.growth >= 0 ? 'text-emerald-600' : 'text-red-600') + ' text-2xl font-bold';
-
-            if (data.trend && data.trend.length) {
-                const labels = data.trend.map(t => t.month);
-                const visitors = data.trend.map(t => t.visitors);
+            // Update Chart.js charts with trend data
+            const trend = data.trend || p.trend;
+            if (trend && trend.length) {
+                const labels = trend.map(t => t.month);
+                const visitors = trend.map(t => t.visitors);
 
                 chartVisitors.data.labels = labels;
                 chartVisitors.data.datasets[0].data = visitors;
                 chartVisitors.update();
 
+                // Revenue trend based on projected visitor scale
+                const revPerVisitor = p.expectedVisitors > 0 ? (p.expectedRevenue / p.expectedVisitors) : 200;
+                const revenueTrend = visitors.map(v => Math.round(v * revPerVisitor));
                 chartRevenue.data.labels = labels;
-                chartRevenue.data.datasets[0].data = data.trend.map((_, i) => Math.round(p.expectedRevenue * (1 + (p.growth / 100) * (i / 6))));
+                chartRevenue.data.datasets[0].data = revenueTrend;
                 chartRevenue.update();
 
+                // Growth trend relative to first month baseline
+                const baseVisitors = visitors[0] || 1;
+                const growthTrend = visitors.map(v => Math.round(((v - baseVisitors) / baseVisitors) * 100));
                 chartGrowth.data.labels = labels;
-                chartGrowth.data.datasets[0].data = data.trend.map((t, i) => {
-                    const base = data.trend[0].visitors || 1;
-                    return Math.round(((t.visitors - base) / base) * 100);
-                });
+                chartGrowth.data.datasets[0].data = growthTrend;
                 chartGrowth.update();
             }
 
+            // Update dynamic recommendations / Business Insights
+            const recommendations = data.recommendations || p.recommendations;
             const recsCard = document.getElementById('recommendationsCard');
             const recsList = document.getElementById('recommendationsList');
-            if (data.recommendations && data.recommendations.length) {
+            if (recommendations && recommendations.length) {
                 recsCard.classList.remove('hidden');
-                recsList.innerHTML = data.recommendations.map(rec =>
+                recsList.innerHTML = recommendations.map(rec =>
                     `<div class="flex items-start gap-3 p-3 bg-orange-50 rounded-xl border border-orange-100">
                         <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0 mt-0.5"></i>
                         <p class="text-sm text-gray-700">${rec}</p>
@@ -160,13 +179,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 recsCard.classList.add('hidden');
             }
 
-            if (data.prediction) {
-                saveToHistory(payload, data.prediction);
-            }
+            // Append new prediction to history table
+            addPredictionToHistoryRow(payload, p);
 
         } catch (err) {
-            console.error('Prediction error:', err);
-            alert('Failed to connect to prediction server.');
+            console.error('Prediction network error:', err);
+            alert('Failed to connect to prediction server. Please check your backend service.');
         }
 
         resetBtn();
@@ -178,7 +196,39 @@ document.addEventListener('DOMContentLoaded', () => {
         lucide.createIcons();
     }
 
-    function saveToHistory(input, pred) {
+    async function loadPredictionHistory() {
+        try {
+            const res = await fetch('/api/prediction/history', {
+                headers: {
+                    'Authorization': 'Bearer admin_session_token_xyz'
+                }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.success && data.history && data.history.length > 0) {
+                const tbody = document.getElementById('historyTableBody');
+                tbody.innerHTML = '';
+                data.history.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-100 hover:bg-gray-50';
+                    row.innerHTML = `
+                        <td class="px-4 py-3 font-medium text-gray-800">${item.destination}</td>
+                        <td class="px-4 py-3 text-gray-600">${item.month}</td>
+                        <td class="px-4 py-3 text-gray-600">${item.year}</td>
+                        <td class="px-4 py-3 text-gray-600">${(item.predicted_visitors || item.expectedVisitors || 0).toLocaleString()}</td>
+                        <td class="px-4 py-3 text-gray-600">₹${(item.predicted_revenue || item.expectedRevenue || 0).toLocaleString()}</td>
+                        <td class="px-4 py-3 ${item.growth >= 0 ? 'text-emerald-600' : 'text-red-600'}">${item.growth >= 0 ? '+' : ''}${item.growth}%</td>
+                        <td class="px-4 py-3 text-gray-600">${item.confidence}%</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+        } catch (err) {
+            console.warn('Failed to load prediction history:', err);
+        }
+    }
+
+    function addPredictionToHistoryRow(input, pred) {
         const tbody = document.getElementById('historyTableBody');
         const row = document.createElement('tr');
         row.className = 'border-b border-gray-100 hover:bg-gray-50';
@@ -186,8 +236,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <td class="px-4 py-3 font-medium text-gray-800">${input.destination}</td>
             <td class="px-4 py-3 text-gray-600">${input.month}</td>
             <td class="px-4 py-3 text-gray-600">${input.year}</td>
-            <td class="px-4 py-3 text-gray-600">${pred.expectedVisitors.toLocaleString()}</td>
-            <td class="px-4 py-3 text-gray-600">\u20B9${pred.expectedRevenue.toLocaleString()}</td>
+            <td class="px-4 py-3 text-gray-600">${(pred.expectedVisitors || 0).toLocaleString()}</td>
+            <td class="px-4 py-3 text-gray-600">₹${(pred.expectedRevenue || 0).toLocaleString()}</td>
             <td class="px-4 py-3 ${pred.growth >= 0 ? 'text-emerald-600' : 'text-red-600'}">${pred.growth >= 0 ? '+' : ''}${pred.growth}%</td>
             <td class="px-4 py-3 text-gray-600">${pred.confidence}%</td>
         `;

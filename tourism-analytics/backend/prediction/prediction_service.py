@@ -1,8 +1,7 @@
-from datetime import date
 from models import db
 from models.tourism_record import TourismRecord
 from models.prediction_history import PredictionHistory
-from prediction.feature_engineering import build_feature_vector, MONTH_MAP
+from prediction.feature_engineering import build_feature_vector
 from prediction.model_trainer import train_model
 from prediction.predictor import load_model, predict_visitors, predict_revenue, get_confidence
 from prediction.recommendation_service import RecommendationService
@@ -17,95 +16,70 @@ class PredictionService:
         if not records:
             return {
                 'success': False,
-                'error': 'No historical data available for prediction.'
+                'error': 'No historical data available for prediction in database.'
             }
 
-        success, msg, model = train_model(records, destination, category)
-        if not success or model is None:
-            avg_v = int(sum(r.visitors for r in records) / len(records))
-            avg_r = round(sum(r.revenue for r in records) / len(records), 2)
-            growth = PredictionService._calculate_growth(records, avg_v)
-            return PredictionService._fallback_response(avg_v, avg_r, growth, 50, destination, month, year)
+        model_payload, scaler = load_model()
+        if model_payload is None or scaler is None:
+            success, msg, model_payload, scaler = train_model(records)
+            if not success or model_payload is None:
+                return {
+                    'success': False,
+                    'error': f'Failed to train prediction model: {msg}'
+                }
 
-        target_time_idx = model['n_samples']
-        features = build_feature_vector(month, year, destination, category, target_time_idx)
+        features = build_feature_vector(month, year, destination, category, records)
 
-        v_preds = predict_visitors(model, features)
-        r_preds = predict_revenue(model, features)
+        v_preds = predict_visitors(model_payload, scaler, features)
+        r_preds = predict_revenue(model_payload, scaler, features)
 
         expected_visitors = v_preds[0] if v_preds else 0
-        expected_revenue = r_preds[0] if r_preds else 0
-        confidence = get_confidence(model)
+        expected_revenue = r_preds[0] if r_preds else 0.0
+        confidence = get_confidence(model_payload)
 
-        growth = PredictionService._calculate_growth(records, expected_visitors)
+        growth = PredictionService._calculate_growth(records, destination, expected_visitors)
 
-        trend = PredictionService._generate_trend(model, destination, category, target_time_idx)
+        trend = PredictionService._generate_trend(model_payload, scaler, destination, year, category, records)
 
         recommendations = RecommendationService.generate_recommendations(
-            growth, expected_visitors, expected_revenue, month, destination
+            growth, expected_visitors, expected_revenue, month, destination, category
         )
 
         PredictionService.save_prediction(destination, month, year, expected_visitors, expected_revenue, growth, confidence)
 
         return {
             'success': True,
-            'prediction': {
-                'expectedVisitors': expected_visitors,
-                'expectedRevenue': expected_revenue,
-                'growth': growth,
-                'confidence': confidence
-            },
+            'expectedVisitors': expected_visitors,
+            'expectedRevenue': expected_revenue,
+            'growth': growth,
+            'confidence': confidence,
             'recommendations': recommendations,
             'trend': trend
         }
 
     @staticmethod
-    def _generate_trend(model, destination, category, start_idx):
+    def _generate_trend(model_payload, scaler, destination, year, category, records):
         trend = []
         months = SHORT_MONTHS_LIST
 
         for i in range(6):
             m = months[i % 12]
-            features = build_feature_vector(m, 2026, destination, category, start_idx + i)
-            v = predict_visitors(model, features)
+            features = build_feature_vector(m, year, destination, category, records)
+            v = predict_visitors(model_payload, scaler, features)
             trend.append({'month': m, 'visitors': v[0] if v else 0})
 
         return trend
 
     @staticmethod
-    def _calculate_growth(records, expected_visitors):
-        if not records or len(records) < 2:
-            return 0
-        sorted_recs = sorted(records, key=lambda x: (x.year, MONTH_MAP.get(x.month, 1)))
-        rates = []
-        for i in range(1, len(sorted_recs)):
-            prev = sorted_recs[i-1].visitors
-            curr = sorted_recs[i].visitors
-            if prev > 0:
-                rates.append(((curr - prev) / prev) * 100)
-        baseline = sum(rates) / len(rates) if rates else 0
-        return round(((expected_visitors - sorted_recs[-1].visitors) / sorted_recs[-1].visitors) * 100, 1) if sorted_recs[-1].visitors > 0 else 0
-
-    @staticmethod
-    def _fallback_response(avg_v, avg_r, growth, confidence, destination, month, year):
-        recommendations = RecommendationService.generate_recommendations(
-            growth, avg_v, avg_r, month, destination
-        )
-        trend = [{'month': m, 'visitors': avg_v} for m in SHORT_MONTHS_LIST[:6]]
-
-        PredictionService.save_prediction(destination, month, year, avg_v, avg_r, growth, confidence)
-
-        return {
-            'success': True,
-            'prediction': {
-                'expectedVisitors': avg_v,
-                'expectedRevenue': avg_r,
-                'growth': growth,
-                'confidence': confidence
-            },
-            'recommendations': recommendations,
-            'trend': trend
-        }
+    def _calculate_growth(records, destination, expected_visitors):
+        dest_records = [r for r in records if r.destination.lower() == destination.lower()]
+        if not dest_records:
+            dest_records = records
+        avg_hist_visitors = sum(r.visitors for r in dest_records) / max(len(dest_records), 1)
+        if avg_hist_visitors <= 0:
+            return 0.0
+        growth_val = ((expected_visitors - avg_hist_visitors) / avg_hist_visitors) * 100.0
+        return round(growth_val, 1)
 
     @staticmethod
     def save_prediction(destination, month, year, predicted_visitors, predicted_revenue, growth, confidence):
@@ -123,3 +97,11 @@ class PredictionService:
             db.session.commit()
         except Exception:
             db.session.rollback()
+
+    @staticmethod
+    def get_history():
+        try:
+            history = PredictionHistory.query.order_by(PredictionHistory.created_at.desc()).all()
+            return [h.to_dict() for h in history]
+        except Exception:
+            return []

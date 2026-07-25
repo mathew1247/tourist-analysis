@@ -20,46 +20,64 @@ CAT_MAP = {
     'heritage': 8, 'nature': 9
 }
 
+def get_month_num(month_str):
+    return MONTH_MAP.get(month_str, MONTH_MAP.get(str(month_str)[:3], 1))
+
 def encode_month(month_str):
-    m = MONTH_MAP.get(month_str, MONTH_MAP.get(month_str[:3], 1))
+    m = get_month_num(month_str)
     return np.sin(2 * np.pi * m / 12), np.cos(2 * np.pi * m / 12)
 
 def encode_destination(dest_str):
-    idx = DEST_MAP.get(dest_str.lower(), -1)
-    return max(idx, 0)
+    return DEST_MAP.get(dest_str.lower(), 0)
 
 def encode_category(cat_str):
-    idx = CAT_MAP.get(cat_str.lower(), -1)
-    return max(idx, 0)
+    return CAT_MAP.get(cat_str.lower(), 0)
 
-def prepare_features(records, target_dest=None, target_cat=None):
-    X, y_visitors, y_revenue = [], [], []
+def extract_record_features(record, records_list):
+    """
+    Extract feature vector for a single TourismRecord.
+    Features: [month_sin, month_cos, year, dest_code, cat_code, hist_avg_visitors, hist_avg_revenue]
+    """
+    m_sin, m_cos = encode_month(record.month)
+    d_code = encode_destination(record.destination)
+    c_code = encode_category(record.category)
 
-    filtered = list(records)
-    if target_dest:
-        dest_filtered = [r for r in records if r.destination.lower() == target_dest.lower()]
-        if dest_filtered:
-            filtered = dest_filtered
+    matching_dest = [r for r in records_list if r.destination.lower() == record.destination.lower()]
+    if matching_dest:
+        hist_visitors = sum(r.visitors for r in matching_dest) / len(matching_dest)
+        hist_revenue = sum(r.revenue for r in matching_dest) / len(matching_dest)
+    else:
+        hist_visitors = sum(r.visitors for r in records_list) / max(len(records_list), 1)
+        hist_revenue = sum(r.revenue for r in records_list) / max(len(records_list), 1)
 
-    if target_cat:
-        cat_filtered = [r for r in filtered if r.category.lower() == target_cat.lower()]
-        if cat_filtered:
-            filtered = cat_filtered
+    return [m_sin, m_cos, float(record.year), float(d_code), float(c_code), float(hist_visitors), float(hist_revenue)]
 
-    sorted_recs = sorted(filtered, key=lambda x: (x.year, MONTH_MAP.get(x.month, 1)))
+def prepare_features(records):
+    """
+    Construct X (feature matrix), y_visitors, y_revenue from historical TourismRecords.
+    """
+    X, y_v, y_r = [], [], []
+    for r in records:
+        feat = extract_record_features(r, records)
+        X.append(feat)
+        y_v.append(r.visitors)
+        y_r.append(r.revenue)
+    return np.array(X, dtype=float), np.array(y_v, dtype=float), np.array(y_r, dtype=float)
 
-    for i, r in enumerate(sorted_recs):
-        m_sin, m_cos = encode_month(r.month)
-        d_enc = encode_destination(r.destination)
-        c_enc = encode_category(r.category)
-        X.append([m_sin, m_cos, r.year, d_enc, c_enc, i])
-        y_visitors.append(r.visitors)
-        y_revenue.append(r.revenue)
-
-    return np.array(X), np.array(y_visitors), np.array(y_revenue), sorted_recs
-
-def build_feature_vector(month, year, destination, category, time_index):
+def build_feature_vector(month, year, destination, category, records):
+    """
+    Construct a single feature vector for inference on (destination, month, year, category).
+    """
     m_sin, m_cos = encode_month(month)
-    d_enc = encode_destination(destination)
-    c_enc = encode_category(category)
-    return np.array([[m_sin, m_cos, year, d_enc, c_enc, time_index]], dtype=float)
+    d_code = encode_destination(destination)
+    c_code = encode_category(category)
+
+    matching_dest = [r for r in records if r.destination.lower() == destination.lower()]
+    if matching_dest:
+        hist_visitors = sum(r.visitors for r in matching_dest) / len(matching_dest)
+        hist_revenue = sum(r.revenue for r in matching_dest) / len(matching_dest)
+    else:
+        hist_visitors = sum(r.visitors for r in records) / max(len(records), 1)
+        hist_revenue = sum(r.revenue for r in records) / max(len(records), 1)
+
+    return np.array([[m_sin, m_cos, float(year), float(d_code), float(c_code), float(hist_visitors), float(hist_revenue)]], dtype=float)

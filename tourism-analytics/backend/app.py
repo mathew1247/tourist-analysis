@@ -1,4 +1,5 @@
-from flask import Flask
+import os
+from flask import Flask, send_from_directory, redirect
 from flask_cors import CORS
 from config import Config
 from models import db, User, TourismRecord
@@ -8,6 +9,12 @@ def create_app():
     app.config.from_object(Config)
     CORS(app)
     db.init_app(app)
+
+    FRONTEND_DIR = os.path.abspath(os.path.join(app.root_path, '../frontend'))
+
+    @app.route('/')
+    def index():
+        return send_from_directory(os.path.join(FRONTEND_DIR, 'admin'), 'dashboard.html')
 
     from routes.auth import auth_bp
     from routes.dashboard import dashboard_bp
@@ -22,6 +29,21 @@ def create_app():
     app.register_blueprint(analytics_bp)
     app.register_blueprint(prediction_bp, url_prefix='/api/prediction')
     app.register_blueprint(reports_bp)
+
+    @app.route('/<path:filename>')
+    def serve_static(filename):
+        if filename.startswith('api/'):
+            return "Not Found", 404
+
+        direct_path = os.path.join(FRONTEND_DIR, filename)
+        if os.path.isfile(direct_path):
+            return send_from_directory(FRONTEND_DIR, filename)
+
+        admin_path = os.path.join(FRONTEND_DIR, 'admin', filename)
+        if os.path.isfile(admin_path):
+            return send_from_directory(os.path.join(FRONTEND_DIR, 'admin'), filename)
+
+        return "File not found", 404
 
     with app.app_context():
         db.create_all()
